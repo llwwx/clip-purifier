@@ -1,0 +1,78 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "clip-purifier"
+version = "0.1.0"
+description = "Hotkey-triggered desktop clipboard purifier for PDF/academic text, Markdown/CSV tables, and AI Markdown cleanup."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "llwwx" },
+]
+keywords = [
+    "clipboard",
+    "pdf",
+    "academic-paper",
+    "markdown",
+    "csv",
+    "strip-markdown",
+    "formatter",
+    "pyside6",
+    "productivity",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: MacOS X",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Text Processing",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "PySide6-Essentials>=6.7.0",
+    "pynput>=1.7.7; sys_platform != 'win32'",
+]
+
+[project.urls]
+Homepage = "https://github.com/llwwx/clip-purifier"
+Repository = "https://github.com/llwwx/clip-purifier"
+Issues = "https://github.com/llwwx/clip-purifier/issues"
+Releases = "https://github.com/llwwx/clip-purifier/releases"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2.0",
+    "ruff>=0.6.0",
+    "pyinstaller>=6.10.0",
+]
+
+[project.gui-scripts]
+clip-purifier = "clip_purifier.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/clip_purifier"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+ignore = ["B008"]
