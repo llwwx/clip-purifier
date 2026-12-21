@@ -1,17 +1,46 @@
-# Clip Purifier（剪贴板格式净化器）
+# Clip Purifier · 剪贴板格式净化器
 
-[![CI](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml/badge.svg)](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/llwwx/clip-purifier)](https://github.com/llwwx/clip-purifier/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
+**把 PDF、网页和 AI 对话中的碎片文本变成可直接使用的干净内容。**
 
-[English](README.md) | **简体中文**
+[![CI](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-238636)](LICENSE)
+[![Runtime](https://img.shields.io/badge/Runtime-local-0A7E8C)](pyproject.toml)
 
-一款轻量、开源、支持全局快捷键触发的桌面剪贴板格式净化工具（基于 Python + PySide6-Essentials）。自动清洗从学术 PDF、网页、电子表格或 AI 对话中复制过来的乱码与格式错乱文本，内置轻量**预览 / 设置浮窗**、系统托盘常驻与 `--cli` 管道模式。
+[English](README.md) · **简体中文**
 
-<p align="center">
-  <img src="assets/preview-window.png" alt="Clip Purifier 净化预览浮窗对比效果" width="820">
-</p>
+[![Release](https://img.shields.io/github/v/release/llwwx/clip-purifier)](https://github.com/llwwx/clip-purifier/releases)
+
+本地桌面工具：按快捷键立即清洗当前剪贴板，先预览再复制；也能批量转换 Markdown 或 CSV。桌面端采用 PySide6，核心文本清洗无需外部服务。
+
+- `Ctrl+Alt+C`：静默净化并写回剪贴板。
+- `Ctrl+Alt+P`：打开左右分栏预览，选择规则与输出格式。
+- 命令行：纯文本管道，适合脚本与科研数据整理。
+
+<p align="center"><img src="assets/preview-window.png" alt="Clip Purifier before/after preview" width="820"></p>
+## 下载或源码运行
+
+从 [GitHub Releases](https://github.com/llwwx/clip-purifier/releases) 选择对应系统构建产物，或在 Python 3.10+ 虚拟环境安装：
+
+~~~bash
+git clone https://github.com/llwwx/clip-purifier.git
+cd clip-purifier
+python -m pip install .
+~~~
+
+~~~bash
+python -m clip_purifier
+~~~
+无需图形界面也可以验证清洗效果：
+
+~~~bash
+python -c "print('使用Python3.12开发')" | python -m clip_purifier --cli
+~~~
+
+~~~text
+使用 Python3.12 开发
+~~~
+实际运行结果如上。使用 Windows 时建议通过 `python -m clip_purifier --cli` 启动管道模式，macOS/Linux 全局快捷键权限见下文。
 
 ## 核心功能
 
@@ -50,37 +79,6 @@
 | **Linux (X11)** | Beta（GitHub Actions CI 自动测试与构建） | `pynput` | Wayland 受桌面安全策略限制，推荐使用托盘/浮窗或 `--cli` |
 | **macOS** | Beta（GitHub Actions CI 自动测试与构建） | `pynput` | 首次使用全局快捷键需在「系统设置 → 隐私与安全性 → 辅助功能」授权 |
 
-## 安装与快速开始
-
-### 方式一：下载预编译可执行程序
-前往 [GitHub Releases](https://github.com/llwwx/clip-purifier/releases) 下载对应系统的构建产物（Windows 单文件 `.exe` 开箱即用）。
-
-### 方式二：源码运行（推荐 [`uv`](https://docs.astral.sh/uv/)，Python 3.10+）
-
-```bash
-git clone https://github.com/llwwx/clip-purifier.git
-cd clip-purifier
-
-# 同步依赖（含测试与打包工具）
-uv sync --extra dev
-
-# 启动桌面应用（系统托盘 + 预览浮窗）
-uv run clip-purifier
-
-# 静默启动到系统托盘
-uv run clip-purifier --minimized
-```
-
-也可以使用标准 `pip`：
-
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"
-clip-purifier
-```
-
 ### CLI 管道模式（`--cli`）
 
 <p align="center">
@@ -89,16 +87,18 @@ clip-purifier
 
 ```bash
 # 基础净化（修复断行与中英文空格）
-echo "使用Python3.12开发" | uv run clip-purifier --cli
+echo "使用Python3.12开发" | python -m clip_purifier --cli
 
 # 去除 AI 对话复制的 Markdown 符号
-printf "### 1. 检查步骤\n- **执行**：运行 \`reprokit --strict\` 检查 \`test_rules.py\`\n" | uv run clip-purifier --cli --strip-markdown
+printf "### 1. 检查步骤\n- **执行**：运行 \`reprokit --strict\` 检查 \`test_rules.py\`\n" | python -m clip_purifier --cli --strip-markdown
 
 # 表格转 RFC 4180 CSV
-printf "Method\tOA\nBaseline\t88.4%%\nOurs\t96.4%%\n" | uv run clip-purifier --cli --table-format csv
+printf "Method\tOA\nBaseline\t88.4%%\nOurs\t96.4%%\n" | python -m clip_purifier --cli --table-format csv
 ```
 
 ## 开发测试与本地打包
+
+使用 `python -m pip install ".[dev]"` 安装开发依赖，或安装 uv 后执行下列指令。
 
 ```bash
 # 代码规范检查与全量测试（含无头 PySide6 浮窗测试）
@@ -113,6 +113,13 @@ uv run pyinstaller --noconfirm --clean --onefile --windowed \
 
 推送形如 `v0.1.0` 的 Git 标签后，[release.yml](.github/workflows/release.yml) 会自动构建 Windows / Linux / macOS 三端产物并发布至 GitHub Release。
 
-## 开源协议
 
-本项目基于 [MIT License](LICENSE) 开源。
+## 边界与排查
+
+规则可能误判特殊排版；重要公式、参考文献和数据表请先预览。若全局快捷键占用，在设置中更换；Wayland 下请使用托盘、预览或 CLI。程序处理剪贴板数据，应避免在问题报告中粘贴敏感内容。
+
+## 贡献
+
+反馈净化问题时附最小合成输入与预期/实际输出。新增规则应覆盖普通文本与保护性边界回归测试。
+
+[提交问题](https://github.com/llwwx/clip-purifier/issues) · [MIT 许可证](LICENSE)
