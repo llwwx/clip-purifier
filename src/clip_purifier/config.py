@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from clip_purifier.core.cleaner import CleanOptions, TableFormat
+from clip_purifier.platform.hotkey import normalize_hotkey_string
 
 
 def get_config_dir() -> Path:
@@ -65,9 +66,16 @@ class AppConfig:
     def from_dict(cls, data: dict[str, Any]) -> AppConfig:
         defaults = cls()
         kwargs: dict[str, Any] = {}
-        for field_name in asdict(defaults):
-            if field_name in data:
-                kwargs[field_name] = data[field_name]
+        for field_name, default in asdict(defaults).items():
+            value = data.get(field_name)
+            if type(value) is not type(default):
+                continue
+            if field_name in ("hotkey_purify", "hotkey_preview"):
+                try:
+                    value = normalize_hotkey_string(value)
+                except ValueError:
+                    continue
+            kwargs[field_name] = value
         cfg = cls(**kwargs)
         if cfg.table_format not in ("markdown", "csv", "none"):
             cfg.table_format = "markdown"

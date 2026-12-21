@@ -52,3 +52,21 @@ def test_hotkey_invalid_inputs() -> None:
         parse_hotkey("Ctrl+Alt")
     with pytest.raises(ValueError):
         parse_hotkey("Ctrl+UnknownKey")
+
+
+def test_config_ignores_invalid_field_types_and_hotkeys(tmp_path: Path) -> None:
+    import json
+
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text(json.dumps({
+        "remove_line_breaks": "false",
+        "always_on_top": 0,
+        "launch_at_login": "false",
+        "hotkey_purify": None,
+        "hotkey_preview": "Invalid",
+        "table_format": [],
+        "strip_markdown": True,
+        "fix_cjk_spacing": False,
+    }), encoding="utf-8")
+    cfg = AppConfig.load(cfg_file)
+    assert cfg == AppConfig(strip_markdown=True, fix_cjk_spacing=False)
