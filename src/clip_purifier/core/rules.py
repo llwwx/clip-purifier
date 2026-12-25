@@ -103,9 +103,7 @@ _UPPER_OR_MIXED_PREV_RE = re.compile(r"[A-Za-z0-9]-$")
 _LOWER_HYPHEN_PREV_RE = re.compile(r"[A-Za-z]-$")
 
 # Protect fenced code, inline code, and URLs during CJK-Latin spacing
-_PROTECTED_SPAN_RE = re.compile(
-    r"(```[\s\S]*?```|`[^`\n]+`|https?://[^\s<>()\[\]\"']+)"
-)
+_PROTECTED_SPAN_RE = re.compile(r"(```[\s\S]*?```|`[^`\n]+`|https?://[^\s<>()\[\]\"']+)")
 _CJK_BEFORE_LATIN_RE = re.compile(f"([{_CJK_CLASS}])([A-Za-z0-9]|[$€£¥][0-9])")
 _LATIN_BEFORE_CJK_RE = re.compile(f"([A-Za-z0-9%])([{_CJK_CLASS}])")
 _MULTI_INNER_SPACE_RE = re.compile(r"(?<=\S)[ \t]{2,}(?=\S)")

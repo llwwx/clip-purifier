@@ -1,46 +1,91 @@
-# Clip Purifier
+<div align="center">
 
-**Clean copied PDF text, tables and AI Markdown without manual reformatting.**
+<img src="assets/banner.svg" width="960" alt="Clip Purifier · Keep the rows when you paste">
 
-[![CI](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-238636)](LICENSE)
-[![Runtime](https://img.shields.io/badge/Runtime-local-0A7E8C)](pyproject.toml)
+**Clean copied PDF text and turn pasted tables into Markdown or CSV.**
 
-**English** · [简体中文](README.zh-CN.md)
+<img src="assets/badges.svg" height="22" alt="Clip Purifier 0.1.0 · Python · PySide6 Essentials + pynput¹ · Ruff">
 
-[![Release](https://img.shields.io/github/v/release/llwwx/clip-purifier)](https://github.com/llwwx/clip-purifier/releases)
+**English** · [简体中文](README.zh-CN.md) · [CI](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml) · [License](LICENSE)
 
-A local desktop tool for clipboard cleanup. Use global shortcuts for instant normalization or inspect a live preview before copying; convert tables to Markdown or CSV and optionally strip Markdown formatting. PySide6 desktop UI and local text processing.
+[Why Clip Purifier?](#why-clip-purifier) · [Quick start](#quick-start) · [Reading the result](#reading-the-result) · [Input, output and exit codes](#input-output-and-exit-codes) · [Release checks](#release-checks)
 
-- `Ctrl+Alt+C`: clean clipboard in place.
-- `Ctrl+Alt+P`: inspect before/after preview and choose output format.
-- CLI: clean piped text for scripts and research workflows.
+</div>
 
-<p align="center"><img src="assets/preview-window.png" alt="Clip Purifier before/after preview" width="820"></p>
-## Download or install from source
+## Why Clip Purifier?
+
+A line wrap splits one sentence in two. Markdown markers end up in a word processor. A global whitespace replacement destroys the tabs between table cells. Keep tabular input separate from prose, then inspect the result before replacing your clipboard.
+
+<p align="center">
+  <img src="assets/concept.svg" width="960" alt="One clipboard, two different cleanup rules">
+</p>
+
+## Quick start
 
 Choose the matching OS build in [GitHub Releases](https://github.com/llwwx/clip-purifier/releases), or install in a Python 3.10+ virtual environment:
 
-~~~bash
+```bash
 git clone https://github.com/llwwx/clip-purifier.git
 cd clip-purifier
 python -m pip install .
-~~~
+```
 
-~~~bash
+```bash
 python -m clip_purifier
-~~~
+```
 Verify the core cleanup without a desktop session:
 
-~~~bash
+```bash
 python -c "print('使用Python3.12开发')" | python -m clip_purifier --cli
-~~~
+```
 
-~~~text
+```text
 使用 Python3.12 开发
-~~~
+```
 Actual output above. Use the module invocation for piping on Windows; the GUI script may not have a console. See platform notes for global hotkeys on macOS/Linux.
+
+<p align="center">
+  <img src="assets/demo.svg" width="960" alt="UTF-8 standard input · two examples">
+</p>
+
+¹ The non-Windows hotkey backend uses `pynput`. The two CLI examples take the TSV below and `**使用Python3.12开发**` on standard input. They leave your clipboard alone.
+
+## Reading the result
+
+The table detector sees three rows including the header. CSV serialization quotes cells when necessary. For prose, disable spacing or line joining when literal layout matters.
+
+```python
+from clip_purifier.core.cleaner import CleanOptions, purify
+
+tsv = "Method\tOA\nBaseline\t88.4%\nOurs\t96.4%\n"
+result = purify(tsv, options=CleanOptions(table_format="csv"))
+assert result.is_table and (result.table_rows, result.table_cols) == (3, 2)
+assert result.text.splitlines()[-1] == "Ours,96.4%"
+```
+
+After installing the package, this command can gate a CI job.
+
+```bash
+python -m pytest tests/test_cleaner.py tests/test_stdin.py
+```
+
+![Desktop preview](assets/preview-window.png)
+
+## Input, output and exit codes
+
+| Item | Contract |
+| --- | --- |
+| `--cli` | Read UTF-8 stdin and write cleaned text to stdout without opening Qt. |
+| `--table-format` | Choose `markdown`, `csv` or `none`. The default is `markdown`. |
+| `--keep-line-breaks` / `--no-cjk-spacing` | Preserve line boundaries or suppress inserted spaces. |
+
+`0` successful conversion, including empty stdin · `2` invalid command-line option.
+
+Selected `CleanResult` fields as JSON. The CLI itself writes text.
+
+```json
+{"changed": true, "is_table": true, "table_rows": 3, "table_cols": 2}
+```
 
 ## Key Features
 
@@ -81,10 +126,6 @@ The text & table purification core is 100% pure Python with zero third-party dep
 
 ### CLI Pipe Mode (`--cli`)
 
-<p align="center">
-  <img src="assets/terminal-demo.svg" alt="Clip Purifier CLI Demo" width="820">
-</p>
-
 ```bash
 # Clean PDF/web text from stdin
 echo "使用Python3.12开发" | python -m clip_purifier --cli
@@ -113,7 +154,6 @@ uv run pyinstaller --noconfirm --clean --onefile --windowed \
 
 Pushing a version tag (e.g. `v0.1.0`) triggers [release.yml](.github/workflows/release.yml) to build Windows, Linux, and macOS artifacts and publish a GitHub Release automatically.
 
-
 ## Scope & troubleshooting
 
 Heuristic cleanup can misread unusual formatting; preview formulas, citations and tables before replacing important text. Change conflicting shortcuts in Settings; on Wayland use tray, preview or CLI. Never include private clipboard content in an issue.
@@ -123,3 +163,22 @@ Heuristic cleanup can misread unusual formatting; preview formulas, citations an
 Provide minimal synthetic input, expected output and actual output. Add regression cases covering both ordinary text and protected formatting when changing a cleaning rule.
 
 [Report an issue](https://github.com/llwwx/clip-purifier/issues) · [MIT License](LICENSE)
+
+## Release checks
+
+Run from a fresh checkout in an isolated environment. See the [workflow](.github/workflows/ci.yml) for the full platform matrix.
+
+Set `QT_QPA_PLATFORM=offscreen` in headless environments.
+
+```bash
+python -m pip install ".[dev]" build "ruff==0.17.8"
+ruff check .
+ruff format --check .
+python -m pytest -v
+python -m build
+python tools/check_release.py dist
+```
+
+## License
+
+[MIT](LICENSE)

@@ -81,9 +81,7 @@ class _HTMLTableParser(HTMLParser):
             if tag in ("td", "th") and self._in_cell:
                 raw = "".join(self._cell_chunks)
                 cell_text = _clean_cell(raw)
-                self._current_row.append(
-                    (cell_text, self._cell_colspan, self._cell_rowspan)
-                )
+                self._current_row.append((cell_text, self._cell_colspan, self._cell_rowspan))
                 self._in_cell = False
                 self._cell_chunks = []
             elif tag == "tr" and self._in_row:
@@ -187,9 +185,7 @@ _TABLE_SUFFIX_RE = re.compile(r"^(?:Notes?:|Source:|注[：:]|\*\s|†|‡)", re
 # Academic numeric table helpers
 _REFERENCE_LINE_RE = re.compile(r"^\[\d+\]\s+")
 _BIBLIO_HINT_RE = re.compile(r"(?:\bdoi:\s*10\.|\bvol\.\s*\d+|\bpp\.\s*\d+)", re.IGNORECASE)
-_TRAILING_PM_RE = re.compile(
-    r"\s+([+-]?\d+(?:\.\d+)?%?\s*(?:±|\+/-|\+-)\s*\d+(?:\.\d+)?%?)$"
-)
+_TRAILING_PM_RE = re.compile(r"\s+([+-]?\d+(?:\.\d+)?%?\s*(?:±|\+/-|\+-)\s*\d+(?:\.\d+)?%?)$")
 _TRAILING_NUM_RE = re.compile(r"\s+([+-]?\d+(?:\.\d+)?(?:%|[kKmMbBgG]|ms|s)?)$")
 _TRAILING_PLACEHOLDER_RE = re.compile(r"\s+(N/A|n/a|NA|-|—|–)$")
 _HEADER_TOKEN_RE = re.compile(r"\S+(?:\s+\([^)]+\))?")

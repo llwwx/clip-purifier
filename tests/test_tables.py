@@ -35,10 +35,7 @@ def test_html_table_with_colspan_and_rowspan() -> None:
 
     md = table_to_markdown(table)
     assert md == (
-        "| 模型 | 指标 |  |\n"
-        "| --- | --- | --- |\n"
-        "| ResNet | OA | 95.2% |\n"
-        "|  | Kappa | 0.94 |"
+        "| 模型 | 指标 |  |\n| --- | --- | --- |\n| ResNet | OA | 95.2% |\n|  | Kappa | 0.94 |"
     )
 
     csv_out = table_to_csv(table)
@@ -70,11 +67,7 @@ def test_tsv_table_to_markdown_and_csv() -> None:
 
 
 def test_space_aligned_pdf_table() -> None:
-    raw = (
-        "Method      Accuracy   Params\n"
-        "Baseline    88.4%      12M\n"
-        "Ours        94.1%      8M"
-    )
+    raw = "Method      Accuracy   Params\nBaseline    88.4%      12M\nOurs        94.1%      8M"
     table = detect_table(raw)
     assert table is not None
     assert table.source == "space"
@@ -142,11 +135,7 @@ def test_single_space_academic_numeric_table_with_pm_and_placeholders() -> None:
 
 
 def test_single_space_numeric_table_exact_header_alignment() -> None:
-    raw = (
-        "Method Top-1 (OA) Kappa F1\n"
-        "Baseline 88.4% 0.85 87.2%\n"
-        "WAFER-Net 96.4% 0.95 95.8%"
-    )
+    raw = "Method Top-1 (OA) Kappa F1\nBaseline 88.4% 0.85 87.2%\nWAFER-Net 96.4% 0.95 95.8%"
     table = detect_table(raw)
     assert table is not None
     assert table.source == "numeric"
@@ -158,15 +147,8 @@ def test_single_space_numeric_table_exact_header_alignment() -> None:
 
 
 def test_single_space_numeric_table_rejects_references_and_unalignable_header() -> None:
-    refs = (
-        "[11] K. Liu, J. Remote Sens., 2013 2014\n"
-        "[12] J. Wei, Spectrosc. Anal., 2015 2016"
-    )
+    refs = "[11] K. Liu, J. Remote Sens., 2013 2014\n[12] J. Wei, Spectrosc. Anal., 2015 2016"
     assert detect_table(refs) is None
 
-    unalignable = (
-        "Summary\n"
-        "Baseline 0.81 0.82 0.83 0.84\n"
-        "Ours 0.91 0.92 0.93 0.94"
-    )
+    unalignable = "Summary\nBaseline 0.81 0.82 0.83 0.84\nOurs 0.91 0.92 0.93 0.94"
     assert detect_table(unalignable) is None

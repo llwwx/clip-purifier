@@ -221,9 +221,7 @@ class _Win32HotkeyBackend:
                 try:
                     import ctypes
 
-                    ctypes.windll.user32.PostThreadMessageW(
-                        self._thread_id, self.WM_QUIT, 0, 0
-                    )
+                    ctypes.windll.user32.PostThreadMessageW(self._thread_id, self.WM_QUIT, 0, 0)
                 except Exception:
                     pass
             self._thread.join(timeout=1.5)
@@ -250,9 +248,7 @@ class _PynputHotkeyBackend:
             from pynput import keyboard
         except Exception as exc:
             for name, (hk, _) in bindings.items():
-                results[name] = HotkeyBindingResult(
-                    name, hk, False, f"全局快捷键模块不可用: {exc}"
-                )
+                results[name] = HotkeyBindingResult(name, hk, False, f"全局快捷键模块不可用: {exc}")
             return results
 
         hotkey_map: dict[str, Callable[[], None]] = {}

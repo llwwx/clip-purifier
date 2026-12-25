@@ -49,9 +49,7 @@ def set_autostart(enabled: bool) -> tuple[bool, str]:
             import winreg
 
             key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
-            with winreg.OpenKey(
-                winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE
-            ) as key:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as key:
                 if enabled:
                     cmd = " ".join(f'"{part}"' for part in _launch_command())
                     winreg.SetValueEx(key, _APP_ID, 0, winreg.REG_SZ, cmd)

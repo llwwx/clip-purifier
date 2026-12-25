@@ -30,8 +30,7 @@ def test_merge_pdf_chinese_and_english_line_breaks() -> None:
     )
     merged, count = merge_line_breaks(raw)
     assert merged == (
-        "这是一段从PDF复制的中文学术论文段落，包含被强行截断的句子。\n\n"
-        "第二段依然保持独立。"
+        "这是一段从PDF复制的中文学术论文段落，包含被强行截断的句子。\n\n第二段依然保持独立。"
     )
     assert count == 4
 

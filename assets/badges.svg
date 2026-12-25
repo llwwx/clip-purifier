@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="22" viewBox="0 0 736 22" xml:lang="en" role="img" aria-labelledby="title">
+<title id="title">Clip Purifier · Python 3.10+ · Runtime PySide6 Essentials + pynput¹ · Version 0.1.0 · Ruff 0.17.8 · License MIT</title>
+<rect x="0" y="0" width="111" height="22" rx="5" fill="#223045" stroke="none"/>
+<rect x="59" y="0" width="52" height="22" rx="5" fill="#51dbc8" stroke="none"/>
+<rect x="59" y="0" width="5" height="22" rx="0" fill="#51dbc8" stroke="none"/>
+<text x="29.5" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.4" fill="#f5f8ff" text-anchor="middle" font-weight="650">Python</text>
+<text x="85.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#0a1221" text-anchor="middle" font-weight="650">3.10+</text>
+<rect x="119" y="0" width="273" height="22" rx="5" fill="#223045" stroke="none"/>
+<rect x="185" y="0" width="207" height="22" rx="5" fill="#51dbc8" stroke="none"/>
+<rect x="185" y="0" width="5" height="22" rx="0" fill="#51dbc8" stroke="none"/>
+<text x="152.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.4" fill="#f5f8ff" text-anchor="middle" font-weight="650">Runtime</text>
+<text x="288.5" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#0a1221" text-anchor="middle" font-weight="650">PySide6 Essentials + pynput¹</text>
+<rect x="400" y="0" width="115" height="22" rx="5" fill="#223045" stroke="none"/>
+<rect x="466" y="0" width="49" height="22" rx="5" fill="#51dbc8" stroke="none"/>
+<rect x="466" y="0" width="5" height="22" rx="0" fill="#51dbc8" stroke="none"/>
+<text x="433.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.4" fill="#f5f8ff" text-anchor="middle" font-weight="650">Version</text>
+<text x="490.5" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#0a1221" text-anchor="middle" font-weight="650">0.1.0</text>
+<rect x="523" y="0" width="97" height="22" rx="5" fill="#223045" stroke="none"/>
+<rect x="564" y="0" width="56" height="22" rx="5" fill="#51dbc8" stroke="none"/>
+<rect x="564" y="0" width="5" height="22" rx="0" fill="#51dbc8" stroke="none"/>
+<text x="543.5" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.4" fill="#f5f8ff" text-anchor="middle" font-weight="650">Ruff</text>
+<text x="592.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#0a1221" text-anchor="middle" font-weight="650">0.17.8</text>
+<rect x="628" y="0" width="108" height="22" rx="5" fill="#223045" stroke="none"/>
+<rect x="694" y="0" width="42" height="22" rx="5" fill="#51dbc8" stroke="none"/>
+<rect x="694" y="0" width="5" height="22" rx="0" fill="#51dbc8" stroke="none"/>
+<text x="661.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.4" fill="#f5f8ff" text-anchor="middle" font-weight="650">License</text>
+<text x="715.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#0a1221" text-anchor="middle" font-weight="650">MIT</text>
+</svg>

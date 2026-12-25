@@ -1,46 +1,91 @@
-# Clip Purifier · 剪贴板格式净化器
+<div align="center">
 
-**把 PDF、网页和 AI 对话中的碎片文本变成可直接使用的干净内容。**
+<img src="assets/banner.zh-CN.svg" width="960" alt="Clip Purifier · 粘贴表格时保留行与列">
 
-[![CI](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-238636)](LICENSE)
-[![Runtime](https://img.shields.io/badge/Runtime-local-0A7E8C)](pyproject.toml)
+**清理复制的 PDF 文本，把粘贴的表格转成 Markdown 或 CSV。**
 
-[English](README.md) · **简体中文**
+<img src="assets/badges.zh-CN.svg" height="22" alt="Clip Purifier 0.1.0 · Python · PySide6 基础包 + pynput¹ · Ruff">
 
-[![Release](https://img.shields.io/github/v/release/llwwx/clip-purifier)](https://github.com/llwwx/clip-purifier/releases)
+[English](README.md) · **简体中文** · [CI](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml) · [许可](LICENSE)
 
-本地桌面工具：按快捷键立即清洗当前剪贴板，先预览再复制；也能批量转换 Markdown 或 CSV。桌面端采用 PySide6，核心文本清洗无需外部服务。
+[为什么需要 Clip Purifier？](#为什么需要-clip-purifier) · [快速上手](#快速上手) · [解读结果](#解读结果) · [输入、输出与退出码](#输入输出与退出码) · [发布前验证](#发布前验证)
 
-- `Ctrl+Alt+C`：静默净化并写回剪贴板。
-- `Ctrl+Alt+P`：打开左右分栏预览，选择规则与输出格式。
-- 命令行：纯文本管道，适合脚本与科研数据整理。
+</div>
 
-<p align="center"><img src="assets/preview-window.png" alt="Clip Purifier before/after preview" width="820"></p>
-## 下载或源码运行
+## 为什么需要 Clip Purifier？
+
+PDF 换行可能把一句话切成两段，Markdown 标记也常被原样带进文档。若统一替换空白字符，表格中的制表符又会丢失。先区分表格和正文，再检查清理结果。
+
+<p align="center">
+  <img src="assets/concept.zh-CN.svg" width="960" alt="同一块剪贴板，两种不同的清理方式">
+</p>
+
+## 快速上手
 
 从 [GitHub Releases](https://github.com/llwwx/clip-purifier/releases) 选择对应系统构建产物，或在 Python 3.10+ 虚拟环境安装：
 
-~~~bash
+```bash
 git clone https://github.com/llwwx/clip-purifier.git
 cd clip-purifier
 python -m pip install .
-~~~
+```
 
-~~~bash
+```bash
 python -m clip_purifier
-~~~
+```
 无需图形界面也可以验证清洗效果：
 
-~~~bash
+```bash
 python -c "print('使用Python3.12开发')" | python -m clip_purifier --cli
-~~~
+```
 
-~~~text
+```text
 使用 Python3.12 开发
-~~~
+```
 实际运行结果如上。使用 Windows 时建议通过 `python -m clip_purifier --cli` 启动管道模式，macOS/Linux 全局快捷键权限见下文。
+
+<p align="center">
+  <img src="assets/demo.zh-CN.svg" width="960" alt="UTF-8 标准输入 · 两个示例">
+</p>
+
+¹ 非 Windows 平台的快捷键后端使用 `pynput`。两个命令分别读取下方 TSV 和 `**使用Python3.12开发**`，不会改动当前剪贴板。
+
+## 解读结果
+
+表格识别器在此读到含表头的三行，CSV 序列化会为必要的字段加引号。处理需保留原始版式的正文时，可关闭间距修正或断行合并。
+
+```python
+from clip_purifier.core.cleaner import CleanOptions, purify
+
+tsv = "Method\tOA\nBaseline\t88.4%\nOurs\t96.4%\n"
+result = purify(tsv, options=CleanOptions(table_format="csv"))
+assert result.is_table and (result.table_rows, result.table_cols) == (3, 2)
+assert result.text.splitlines()[-1] == "Ours,96.4%"
+```
+
+安装后可将这条命令加入 CI，检查示例是否通过。
+
+```bash
+python -m pytest tests/test_cleaner.py tests/test_stdin.py
+```
+
+![桌面预览](assets/preview-window.png)
+
+## 输入、输出与退出码
+
+| 项目 | 约束 |
+| --- | --- |
+| `--cli` | 从标准输入读取 UTF-8，向标准输出写清理结果，无需启动 Qt。 |
+| `--table-format` | 指定 `markdown`、`csv` 或 `none`，默认 `markdown`。 |
+| `--keep-line-breaks` / `--no-cjk-spacing` | 保留原有换行或关闭中英间距修正。 |
+
+`0` 转换成功，空输入也视为成功 · `2` 命令行参数无效。
+
+以 JSON 展示的部分 `CleanResult` 字段。命令行直接输出文本。
+
+```json
+{"changed": true, "is_table": true, "table_rows": 3, "table_cols": 2}
+```
 
 ## 核心功能
 
@@ -81,10 +126,6 @@ python -c "print('使用Python3.12开发')" | python -m clip_purifier --cli
 
 ### CLI 管道模式（`--cli`）
 
-<p align="center">
-  <img src="assets/terminal-demo.svg" alt="Clip Purifier CLI 管道模式演示" width="820">
-</p>
-
 ```bash
 # 基础净化（修复断行与中英文空格）
 echo "使用Python3.12开发" | python -m clip_purifier --cli
@@ -113,7 +154,6 @@ uv run pyinstaller --noconfirm --clean --onefile --windowed \
 
 推送形如 `v0.1.0` 的 Git 标签后，[release.yml](.github/workflows/release.yml) 会自动构建 Windows / Linux / macOS 三端产物并发布至 GitHub Release。
 
-
 ## 边界与排查
 
 规则可能误判特殊排版；重要公式、参考文献和数据表请先预览。若全局快捷键占用，在设置中更换；Wayland 下请使用托盘、预览或 CLI。程序处理剪贴板数据，应避免在问题报告中粘贴敏感内容。
@@ -123,3 +163,22 @@ uv run pyinstaller --noconfirm --clean --onefile --windowed \
 反馈净化问题时附最小合成输入与预期/实际输出。新增规则应覆盖普通文本与保护性边界回归测试。
 
 [提交问题](https://github.com/llwwx/clip-purifier/issues) · [MIT 许可证](LICENSE)
+
+## 发布前验证
+
+在独立环境中，从干净的仓库根目录运行。完整平台组合见 [CI 配置](.github/workflows/ci.yml)。
+
+没有图形桌面时设置 `QT_QPA_PLATFORM=offscreen`。
+
+```bash
+python -m pip install ".[dev]" build "ruff==0.17.8"
+ruff check .
+ruff format --check .
+python -m pytest -v
+python -m build
+python tools/check_release.py dist
+```
+
+## 开源许可
+
+[MIT](LICENSE)
