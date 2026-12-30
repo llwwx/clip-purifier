@@ -35,6 +35,18 @@ def test_csv_bom_escaped_quotes_newlines_trailing_empty_and_unicode() -> None:
     ]
 
 
+@pytest.mark.parametrize(("source", "sep"), [("csv", ","), ("tsv", "\t")])
+def test_only_a_leading_quote_opens_a_quoted_field(source: str, sep: str) -> None:
+    header = f"a{sep}b\n"
+    table = read_delimited_table(header + f'x"{sep}y', source)
+    assert table.rows == [["a", "b"], ['x"', "y"]]
+    assert list(csv.reader(io.StringIO(table_to_csv(table)), strict=True)) == table.rows
+
+    for row in (f'"x{sep}y', f'x{sep}"y'):
+        with pytest.raises(ValueError, match=f"Invalid {source.upper()} near line 2"):
+            read_delimited_table(header + row, source)
+
+
 def test_explicit_tsv_precedes_stale_html_and_keeps_quoted_tab_in_one_cell() -> None:
     html = "<table><tr><th>X</th><th>Y</th></tr><tr><td>3</td><td>4</td></tr></table>"
     raw = 'A\tB\n"one\ttwo"\t"a\nb"\nC\tD'

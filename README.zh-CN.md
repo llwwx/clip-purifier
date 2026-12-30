@@ -110,14 +110,17 @@ python -m pytest tests/test_cleaner.py tests/test_stdin.py
 
 在浮窗中读取或粘贴文本，再从左侧编辑框上方选择 **CSV 输入** 或 **TSV 输入**。该选择仅对本次预览生效。再次读取剪贴板会恢复自动识别。输入不完整时结果区会清空并暂停复制，修正后自动恢复。静默快捷键始终采用自动识别。
 
-显式模式直接读取纯文本，即使同时存在 HTML 表格也一样。表格至少两行两列，每行列数相同，引号须配对。引号内的换行或制表符保留在单元格中并整理为空格。字段内的双引号写作 `""`。空字段保留原位置。输出可选 Markdown 或 CSV。正文、表题及脚注请使用自动识别。
+显式模式直接读取纯文本，即使同时存在 HTML 表格也一样。表格至少两行两列，每行列数相同。引号内的换行或制表符保留在单元格中并整理为空格。空字段保留原位置。输出可选 Markdown 或 CSV。正文、表题及脚注请使用自动识别。
+
+CSV 和 TSV 遵循 Python 的 `csv.reader(..., strict=True)` 规则。只有字段的第一个字符是双引号时，才开始读取带引号的字段。这个字段需要闭合，内部的双引号写作 `""`。未加引号的字段中，后续出现的双引号是普通字符。以 `a,b` 为表头，数据行 `x",y` 会读成 `x"` 和 `y` 两个单元格。若文件以 `"x,y` 这一行结束，开头的引号未闭合，命令行会退出 `2`。
 
 ```python
-from clip_purifier.core import CleanOptions, purify
+from clip_purifier.core import CleanOptions, purify, read_delimited_table
 
 result = purify('Key,Note\nA,"fast, stable"', options=CleanOptions(table_input="csv"))
 assert result.table_cols == 2
 assert result.text.endswith("| A | fast, stable |")
+assert read_delimited_table('a,b\nx",y', "csv").rows[1] == ['x"', "y"]
 ```
 
 输出 CSV 时会清理文本并按需加引号。导入电子表格前请复核公式及有特殊意义的空白。回读生成的 Markdown 时，会识别已转义的竖线。
