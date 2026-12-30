@@ -126,12 +126,12 @@ assert result.text.endswith("| A | fast, stable |")
 
 - **学术 PDF / 双栏论文一键净化**：
   - 智能合并硬回车断行，同时保护空行段落、Markdown 标题、IEEE 罗马数字节标题（`I. INTRODUCTION`）、字母小节标题（`A. ...`，并防误伤正文中折行的英文人名缩写如 `by\nJ. Smith`）、图表标题（`Fig. 3.` / `TABLE III` 自动与图注正文合并）、参考文献编号（`[11]`）、列表与代码块。
-  - 自动展开 PDF 连字（`ﬁ`/`ﬂ`/`ﬀ`）、清理零宽/不可见字符、修复首字下沉（`H\nYPERSPECTRAL`、`I\nN recent years`）、精准区分跨行连字符与 En-dash（仅在明确 DOI/URL 上下文去连字符拼接如 `10.1109/JS-\nTARS`；无损保留 `RGB-NIR`、`AVIRIS-Cuprite`、`L2-normalized`、`spatial–spectral` 与多段复合词）。
+  - 自动展开 PDF 连字（`ﬁ`/`ﬂ`/`ﬀ`）、清理零宽/不可见字符、修复首字下沉（`H\nYPERSPECTRAL`、`I\nN recent years`），并拼接 `algo-\nrithms` 这类跨行单词。在 DOI 或 URL 中，字母间的行末连字符会去掉（`10.1109/JS-\nTARS`），数字段间的连字符则会保留（`10.1016/0034-\n4257`）。规则还会保留 `RGB-NIR`、`AVIRIS-Cuprite`、`L2-normalized`、`spatial–spectral` 与多段复合词的连接符。
   - 自动修复中英文与数字间距（如 `使用Python3.12开发` → `使用 Python3.12 开发`），并保护行内代码、代码块与 URL 不受影响。
-- **网页与学术表格 → 标准 Markdown / RFC 4180 CSV**：
+- **网页与学术表格 → 标准 Markdown / CSV**：
   - 优先读取剪贴板中的 **HTML 表格**（浏览器、Notion、飞书、Excel、Word，完整支持 `colspan` / `rowspan`，并过滤长文夹带的边栏小表）。
   - 自动兼容 **TSV（制表符分隔）**、**PDF 多空格对齐表格**、**Markdown 管道表**，以及 **单空格学术数值表**（将 `0.7444 ± 0.0102` 视作单一数值单元，兼容 `-` / `—` / `N/A` 占位符，显式排除 `[1]` 参考文献）。
-  - 智能剥离拖选表格时带入的表题（`TABLE V`）与脚注（`Note: ...`）：Markdown 模式自动在表上下保留清洗后的表题/脚注；CSV 模式仅输出纯净 RFC 4180 表体，可直接粘贴进 Excel。
+  - 智能剥离拖选表格时带入的表题（`TABLE V`）与脚注（`Note: ...`）：Markdown 模式自动在表上下保留清洗后的表题/脚注；CSV 模式仅输出表格行。Python 导出函数使用 `\n` 分隔各行。
 - **可选「去除 Markdown 符号」（`strip_markdown`）**：
   - 一键将从 AI 对话或笔记软件复制的 Markdown（`###`、`**粗体**`、`*斜体*`、`` `行内代码` ``、围栏代码块外壳、`> ` 引用、链接/图片、分隔线、孤立空列表行与无序列表前缀）转为整洁纯文本。
   - 完整保护代码块内部缩进与内容、`snake_case` 变量/文件名（如 `test_rules.py`）、`--strict`、`reprokit-check`、`UTF-8` 与 URL；且在断行合并之后执行，不影响标题与列表换行，也不会误伤表格生成的 Markdown。
@@ -168,7 +168,7 @@ echo "使用Python3.12开发" | python -m clip_purifier --cli
 # 去除 AI 对话复制的 Markdown 符号
 printf "### 1. 检查步骤\n- **执行**：运行 \`reprokit --strict\` 检查 \`test_rules.py\`\n" | python -m clip_purifier --cli --strip-markdown
 
-# 表格转 RFC 4180 CSV
+# 表格转 CSV
 printf "Method\tOA\nBaseline\t88.4%%\nOurs\t96.4%%\n" | python -m clip_purifier --cli --table-format csv
 ```
 

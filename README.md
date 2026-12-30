@@ -125,15 +125,15 @@ CSV output applies text cleanup and quoting. Review formulas and significant spa
 ## Key Features
 
 - **Academic & Double-Column PDF Cleanup**:
-  - Smartly unwraps hard line breaks while preserving blank-line paragraphs, headings (Markdown, IEEE Roman `I. INTRODUCTION`, lettered subsections `A. ...` without breaking wrapped author initials like `by\nJ. Smith`), figure/table captions (`Fig. 3.` / `TABLE III`), numbered references (`[11]`), lists, and code fences.
-  - Expands PDF typographic ligatures (`ﬁ`/`ﬂ`/`ﬀ`), strips zero-width/invisible characters, fixes IEEE drop caps (`H\nYPERSPECTRAL`, `I\nN recent years`), and handles cross-line hyphens/en-dashes accurately (joins split words & DOI letter breaks like `10.1109/JS-\nTARS`, while preserving compound acronyms `RGB-NIR`, `AVIRIS-Cuprite`, `L2-normalized`, `spatial–spectral`, and multi-segment compounds).
+  - Smartly unwraps hard line breaks while preserving blank-line paragraphs, headings (Markdown, IEEE Roman `I. INTRODUCTION`, lettered subsections `A. ...` without breaking wrapped author initials like `by\nJ. Smith`), figure/table captions (joining `Fig. 3.` / `TABLE III` to the caption text), numbered references (`[11]`), lists, and code fences.
+  - Expands PDF typographic ligatures (`ﬁ`/`ﬂ`/`ﬀ`), strips zero-width/invisible characters, fixes IEEE drop caps (`H\nYPERSPECTRAL`, `I\nN recent years`), and joins split words like `algo-\nrithms`. In a DOI or URL, a line-end hyphen between letters is removed (`10.1109/JS-\nTARS`), while numeric segments retain it (`10.1016/0034-\n4257`). The rules preserve forms such as `RGB-NIR`, `AVIRIS-Cuprite`, `L2-normalized`, `spatial–spectral` and multi-segment compounds.
   - Fixes CJK–Latin/numeric spacing (e.g., `使用Python3.12开发` → `使用 Python3.12 开发`) while protecting inline code, fenced code blocks, and URLs.
-- **Web & Academic Tables → Markdown / RFC 4180 CSV**:
+- **Web & Academic Tables → Markdown / CSV**:
   - Reads clipboard **HTML tables** first (browsers, Notion, Word, Excel, Feishu/Lark, supporting `colspan` & `rowspan` while ignoring tiny sidebar tables embedded in long articles).
-  - Detects **TSV**, **multi-space aligned PDF tables**, **Markdown pipe tables**, and **single-space academic numeric tables** (treating `0.7444 ± 0.0102` as a single numeric cell and supporting `-` / `—` / `N/A` placeholders).
-  - Automatically peels drag-selected table captions (`TABLE V`) and footnotes (`Note: ...`): Markdown mode keeps cleaned context around the table, while CSV mode outputs pure RFC 4180 rows ready to paste straight into Excel.
+  - Detects **TSV**, **multi-space aligned PDF tables**, **Markdown pipe tables**, and **single-space academic numeric tables** (treating `0.7444 ± 0.0102` as a single numeric cell and supporting `-` / `—` / `N/A` placeholders). Numbered references such as `[1]` are excluded from numeric table detection.
+  - Automatically peels drag-selected table captions (`TABLE V`) and footnotes (`Note: ...`): Markdown mode keeps cleaned context around the table, while CSV mode returns just the table rows. The Python exporter uses `\n` as its row separator.
 - **Optional Strip Markdown (`strip_markdown`)**:
-  - Converts Markdown copied from AI chats or note apps into clean plain text (removes `###`, `**bold**`, `*italic*`, `` `code` ``, code fence wrappers, `> ` quotes, links/images, horizontal rules, orphan empty list lines, and unordered list bullets) while preserving fenced code interiors, `snake_case`, `--strict`, `reprokit-check`, `UTF-8`, and URLs.
+  - Converts Markdown copied from AI chats or note apps into clean plain text (removes `###`, `**bold**`, `*italic*`, `` `code` ``, code fence wrappers, `> ` quotes, links/images, horizontal rules, orphan empty list lines, and unordered list bullets) while preserving fenced code interiors, `snake_case` filenames like `test_rules.py`, `--strict`, `reprokit-check`, `UTF-8`, and URLs.
   - Runs *after* line-break merging so heading and list line boundaries stay intact, and never strips freshly generated Markdown tables.
 - **Lightweight Floating Preview & System Tray**:
   - Real-time side-by-side before/after preview with live rule checkboxes, one-click `Markdown / CSV` switching, always-on-top pin, customizable global hotkeys, and launch-at-login support.
@@ -168,7 +168,7 @@ echo "使用Python3.12开发" | python -m clip_purifier --cli
 # Strip Markdown formatting from AI output
 printf "### 1. Summary\n- **Run** \`reprokit --strict\` on \`test_rules.py\`\n" | python -m clip_purifier --cli --strip-markdown
 
-# Convert a copied table to RFC 4180 CSV
+# Convert a copied table to CSV
 printf "Method\tOA\nBaseline\t88.4%%\nOurs\t96.4%%\n" | python -m clip_purifier --cli --table-format csv
 ```
 
