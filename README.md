@@ -1,18 +1,16 @@
+<h1 align="center">Clip Purifier</h1>
+
+<p align="center"><strong>Clean copied text and inspect table cells before you paste.</strong></p>
+
 <div align="center">
-
-<img src="assets/banner.svg" width="960" alt="Clip Purifier · Keep the rows when you paste">
-
-**Clean copied PDF text and turn pasted tables into Markdown or CSV.**
-
-<img src="assets/badges.svg" height="22" alt="Clip Purifier 0.1.0 · Python · PySide6 Essentials + pynput¹ · Ruff">
 
 **English** · [简体中文](README.zh-CN.md) · [CI](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml) · [License](LICENSE)
 
-[Why Clip Purifier?](#why-clip-purifier) · [Quick start](#quick-start) · [Reading the result](#reading-the-result) · [Input, output and exit codes](#input-output-and-exit-codes) · [Release checks](#release-checks)
-
 </div>
 
-**One minute from a checkout** · Turn an exported spreadsheet into Markdown without splitting a quoted comma or a multiline note. Run the [sample CSV](examples/quoted.csv) through Bash with Python 3.10+.
+<p align="center"><img src="assets/banner.svg" alt="The quoted note fast, stable stays in one column of a three-column table." width="960"></p>
+
+**One-minute conversion** · Convert a spreadsheet to Markdown while keeping a quoted comma and a multiline note inside their cells. From a checkout with Python 3.10+, run the [sample CSV](examples/quoted.csv) through Bash.
 
 ```bash
 python -m pip install .
@@ -28,12 +26,20 @@ python -m clip_purifier --cli --table-input csv < examples/quoted.csv
 
 On PowerShell use `Get-Content -Raw examples/quoted.csv | python -m clip_purifier --cli --table-input csv`. Both examples use stdin and leave the clipboard alone. Whitespace inside a cell becomes a single space.
 
+**Check the cells before copying.** In the desktop window, paste the CSV and choose **CSV 输入** above it. Pick a table format above the result. Select **表格预览** (grid) to inspect the cells, then **返回文本** (text) to edit. **复制结果** (copy) always copies the full output text, including any retained Markdown notes. Manual edits update the count and hide the grid until the next conversion. This preview adds four synthetic rows to the sample.
+
+![Offscreen Qt window showing seven rows, quoted commas, a multiline note and an empty score](assets/preview-grid.png)
+
+<p align="center"><img src="assets/badges.svg" width="820" alt="Clip Purifier 0.1.0 · Python · PySide6 Essentials + pynput¹ · Ruff"></p>
+
+[Why Clip Purifier?](#why-clip-purifier) · [Quick start](#quick-start) · [Reading the result](#reading-the-result) · [Input, output and exit codes](#input-output-and-exit-codes) · [Release checks](#release-checks)
+
 ## Why Clip Purifier?
 
 A line wrap splits one sentence in two. Markdown markers end up in a word processor. A global whitespace replacement destroys the tabs between table cells. Keep tabular input separate from prose, then inspect the result before replacing your clipboard.
 
 <p align="center">
-  <img src="assets/concept.svg" width="960" alt="One clipboard, two different cleanup rules">
+  <img src="assets/concept.svg" width="960" alt="The preview keeps A|B in one cell and the copied Markdown escapes the vertical bar.">
 </p>
 
 ## Quick start
@@ -61,7 +67,7 @@ python -c "print('使用Python3.12开发')" | python -m clip_purifier --cli
 Actual output above. Use the module invocation for piping on Windows; the GUI script may not have a console. See platform notes for global hotkeys on macOS/Linux.
 
 <p align="center">
-  <img src="assets/demo.svg" width="960" alt="UTF-8 standard input · two examples">
+  <img src="assets/demo.svg" width="960" alt="TSV becomes CSV and Markdown prose becomes clean Chinese and English text.">
 </p>
 
 ¹ The non-Windows hotkey backend uses `pynput`. The two CLI examples take the TSV below and `**使用Python3.12开发**` on standard input. They leave your clipboard alone.

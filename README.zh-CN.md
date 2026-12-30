@@ -1,18 +1,16 @@
+<h1 align="center">Clip Purifier</h1>
+
+<p align="center"><strong>清理复制的文本，粘贴前逐格核对表格。</strong></p>
+
 <div align="center">
-
-<img src="assets/banner.zh-CN.svg" width="960" alt="Clip Purifier · 粘贴表格时保留行与列">
-
-**清理复制的 PDF 文本，把粘贴的表格转成 Markdown 或 CSV。**
-
-<img src="assets/badges.zh-CN.svg" height="22" alt="Clip Purifier 0.1.0 · Python · PySide6 基础包 + pynput¹ · Ruff">
 
 [English](README.md) · **简体中文** · [CI](https://github.com/llwwx/clip-purifier/actions/workflows/ci.yml) · [许可](LICENSE)
 
-[为什么需要 Clip Purifier？](#为什么需要-clip-purifier) · [快速上手](#快速上手) · [解读结果](#解读结果) · [输入、输出与退出码](#输入输出与退出码) · [发布前验证](#发布前验证)
-
 </div>
 
-**一分钟转换电子表格** · 把导出的 CSV 转成 Markdown，避免引号内的逗号和跨行备注被拆成额外的列或行。以下在仓库根目录用 Python 3.10+ 和 Bash 运行[示例 CSV](examples/quoted.csv)。
+<p align="center"><img src="assets/banner.zh-CN.svg" alt="带引号的 fast, stable 完整保留在三列表格的备注列。" width="960"></p>
+
+**一分钟转换电子表格** · 把导出的 CSV 转成 Markdown，让引号内的逗号和跨行备注保留在原单元格中。以下在仓库根目录用 Python 3.10+ 和 Bash 运行[示例 CSV](examples/quoted.csv)。
 
 ```bash
 python -m pip install .
@@ -28,12 +26,20 @@ python -m clip_purifier --cli --table-input csv < examples/quoted.csv
 
 PowerShell 可用 `Get-Content -Raw examples/quoted.csv | python -m clip_purifier --cli --table-input csv`。两种写法均使用标准输入，不读写剪贴板。单元格内连续空白会合并为一个空格。
 
+**复制前先核对单元格。** 在桌面浮窗中粘贴 CSV，在原文上方选择 **CSV 输入**，在结果上方选择表格输出格式。点 **表格预览** 逐格检查，点 **返回文本** 微调。**复制结果** 始终复制完整输出文本，包括 Markdown 中保留的表注。手动修改结果会更新字符数，并收起表格，直到下次转换。截图在样例基础上补了四行合成数据。
+
+![Qt 离屏实测，七行三列中保留逗号、跨行备注和末行空分数](assets/preview-grid.png)
+
+<p align="center"><img src="assets/badges.zh-CN.svg" width="716" alt="Clip Purifier 0.1.0 · Python · PySide6 基础包 + pynput¹ · Ruff"></p>
+
+[为什么需要 Clip Purifier？](#为什么需要-clip-purifier) · [快速上手](#快速上手) · [解读结果](#解读结果) · [输入、输出与退出码](#输入输出与退出码) · [发布前验证](#发布前验证)
+
 ## 为什么需要 Clip Purifier？
 
 PDF 换行可能把一句话切成两段，Markdown 标记也常被原样带进文档。若统一替换空白字符，表格中的制表符又会丢失。先区分表格和正文，再检查清理结果。
 
 <p align="center">
-  <img src="assets/concept.zh-CN.svg" width="960" alt="同一块剪贴板，两种不同的清理方式">
+  <img src="assets/concept.zh-CN.svg" width="960" alt="表格预览把 A 与 B 之间的竖线留在同一个单元格，复制的 Markdown 文本对竖线转义。">
 </p>
 
 ## 快速上手
@@ -61,7 +67,7 @@ python -c "print('使用Python3.12开发')" | python -m clip_purifier --cli
 实际运行结果如上。使用 Windows 时建议通过 `python -m clip_purifier --cli` 启动管道模式，macOS/Linux 全局快捷键权限见下文。
 
 <p align="center">
-  <img src="assets/demo.zh-CN.svg" width="960" alt="UTF-8 标准输入 · 两个示例">
+  <img src="assets/demo.zh-CN.svg" width="960" alt="TSV 转成 CSV，带 Markdown 标记的正文转成中英文间距规范的纯文本。">
 </p>
 
 ¹ 非 Windows 平台的快捷键后端使用 `pynput`。两个命令分别读取下方 TSV 和 `**使用Python3.12开发**`，不会改动当前剪贴板。

@@ -4,6 +4,26 @@ from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtWidgets import QComboBox
+
+
+class FormatSelector(QComboBox):
+    """Keep the format affordance visible without relying on a platform arrow image."""
+
+    def paintEvent(self, event) -> None:
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        color = QColor("#5F555B" if self.isEnabled() else "#928D92")
+        pen = QPen(color)
+        pen.setWidthF(1.6)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        x = 14 if self.layoutDirection() == Qt.LayoutDirection.RightToLeft else self.width() - 14
+        y = self.height() / 2
+        painter.drawLine(QPointF(x - 3, y - 1.5), QPointF(x, y + 1.5))
+        painter.drawLine(QPointF(x, y + 1.5), QPointF(x + 3, y - 1.5))
+        painter.end()
 
 
 def create_app_icon(size: int = 64) -> QIcon:
@@ -18,8 +38,8 @@ def create_app_icon(size: int = 64) -> QIcon:
     # Rounded gradient background
     bg_rect = QRectF(s * 0.06, s * 0.06, s * 0.88, s * 0.88)
     grad = QLinearGradient(0, 0, s, s)
-    grad.setColorAt(0.0, QColor("#4F46E5"))
-    grad.setColorAt(1.0, QColor("#0EA5E9"))
+    grad.setColorAt(0.0, QColor("#EA4560"))
+    grad.setColorAt(1.0, QColor("#B01845"))
     painter.setBrush(grad)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.drawRoundedRect(bg_rect, s * 0.22, s * 0.22)
@@ -55,7 +75,7 @@ def create_app_icon(size: int = 64) -> QIcon:
     sparkle.quadTo(cx, cy, cx - r, cy)
     sparkle.quadTo(cx, cy, cx, cy - r)
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QColor("#FDE047"))
+    painter.setBrush(QColor("#FFE4A3"))
     painter.drawPath(sparkle)
 
     painter.end()
@@ -64,151 +84,180 @@ def create_app_icon(size: int = 64) -> QIcon:
 
 APP_STYLESHEET = """
 QWidget {
-    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", "Noto Sans CJK SC", sans-serif;
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", sans-serif;
     font-size: 13px;
-    color: #1E293B;
+    color: #27242B;
 }
-
-QWidget#FloatingRoot {
-    background-color: #F8FAFC;
+QWidget#FloatingRoot, QScrollArea, QScrollArea > QWidget > QWidget {
+    background: #F8F7F6;
 }
-
 QFrame#HeaderBar {
-    background-color: #FFFFFF;
-    border-bottom: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    border-bottom: 1px solid #EBE8E6;
 }
-
 QLabel#TitleLabel {
-    font-size: 15px;
+    font-size: 18px;
     font-weight: 700;
-    color: #0F172A;
+    color: #242127;
 }
-
-QLabel#VersionBadge {
-    background-color: #EEF2FF;
-    color: #4338CA;
-    border-radius: 9px;
-    padding: 2px 8px;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-QFrame#Card {
-    background-color: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 10px;
-}
-
-QLabel#StatusBanner {
-    background-color: #F0F9FF;
-    color: #0369A1;
-    border: 1px solid #BAE6FD;
-    border-radius: 8px;
-    padding: 6px 10px;
+QLabel#VersionBadge, QLabel#CountLabel {
+    color: #665F67;
     font-size: 12px;
 }
-
+QFrame#Card, QFrame#RuleBar, QFrame#EditorPane {
+    background-color: #FFFFFF;
+    border: 1px solid #DDDADB;
+    border-radius: 12px;
+}
+QLabel#RuleTitle {
+    color: #685E67;
+    font-size: 12px;
+    font-weight: 600;
+    padding-right: 5px;
+}
 QLabel#PaneTitle {
+    font-size: 14px;
+    font-weight: 700;
+    color: #292329;
+}
+QLabel#HtmlBadge, QLabel#StatusKind {
+    color: #0A634D;
+    background-color: #DFF1E9;
+    border-radius: 6px;
+    padding: 4px 9px;
     font-size: 12px;
     font-weight: 600;
-    color: #475569;
 }
-
-QLabel#HtmlBadge {
-    background-color: #FEF3C7;
-    color: #B45309;
-    border-radius: 6px;
-    padding: 1px 6px;
-    font-size: 11px;
-    font-weight: 600;
+QLabel#StatusBanner {
+    color: #4E484F;
+    font-size: 12px;
 }
-
+QPlainTextEdit, QTableView {
+    color: #27242B;
+    background-color: #FFFFFF;
+    border: none;
+    border-top: 1px solid #E6E2E3;
+    border-bottom-left-radius: 11px;
+    border-bottom-right-radius: 11px;
+    selection-color: #351129;
+    selection-background-color: #FBD7DF;
+}
 QPlainTextEdit {
-    background-color: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 8px;
-    padding: 8px;
-    font-family: "Cascadia Code", "JetBrains Mono", "Consolas", "Microsoft YaHei UI", monospace;
-    font-size: 12.5px;
-    selection-background-color: #C7D2FE;
+    padding: 13px;
+    font-family: "Cascadia Mono", "Consolas", "Menlo", "Microsoft YaHei UI", monospace;
+    font-size: 14px;
 }
-
-QPlainTextEdit:focus {
-    border: 1px solid #6366F1;
+QPlainTextEdit:focus, QTableView:focus {
+    border-top-color: #D22D53;
 }
-
+QPlainTextEdit:read-only {
+    background: #FFF9F9;
+}
+QTableView {
+    alternate-background-color: #F8F6F6;
+}
+QTableView::item {
+    padding: 4px 7px;
+}
+QHeaderView::section {
+    background: #F6F3F4;
+    color: #655C62;
+    border: 0;
+    border-right: 1px solid #E9E5E6;
+    border-bottom: 1px solid #E9E5E6;
+    padding: 5px;
+}
+QTableCornerButton::section {
+    background-color: #EEE9EB;
+    border: none;
+}
 QLineEdit, QComboBox {
+    background-color: #FCFBFB;
+    border: 1px solid #DAD4D7;
+    border-radius: 7px;
+    padding: 4px 8px;
+    min-height: 21px;
+}
+QComboBox:disabled {
+    color: #736970;
+    background-color: #EFEBED;
+}
+QComboBox::drop-down {
+    border: none;
+    width: 19px;
+    margin-right: 3px;
+}
+QComboBox QAbstractItemView {
+    color: #28242A;
     background-color: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    padding: 5px 8px;
-    min-height: 22px;
+    selection-color: #252128;
+    selection-background-color: #FCE1E7;
 }
-
-QLineEdit:focus, QComboBox:focus {
-    border: 1px solid #6366F1;
-}
-
 QPushButton {
     background-color: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 7px;
-    padding: 6px 14px;
+    border: 1px solid #D9D4D7;
+    border-radius: 9px;
+    padding: 7px 15px;
+    min-height: 18px;
     font-weight: 500;
-    color: #1E293B;
 }
-
-QPushButton:hover {
-    background-color: #F1F5F9;
-    border-color: #94A3B8;
+QPushButton:hover, QComboBox:hover:enabled {
+    background-color: #FCF0F3;
+    border-color: #D7A7B2;
 }
-
 QPushButton:pressed {
-    background-color: #E2E8F0;
+    background-color: #F7DEE4;
 }
-
 QPushButton#PrimaryButton {
-    background-color: #4F46E5;
-    border: 1px solid #4F46E5;
+    background-color: #BE1E47;
+    border-color: #BE1E47;
     color: #FFFFFF;
     font-weight: 600;
 }
-
 QPushButton#PrimaryButton:hover {
-    background-color: #4338CA;
-    border-color: #4338CA;
+    background-color: #A41137;
+    border-color: #A41137;
 }
-
-QPushButton#PinButton:checked {
-    background-color: #EEF2FF;
-    border-color: #6366F1;
-    color: #4338CA;
+QPushButton:checked {
+    background-color: #FCE6EC;
+    border-color: #EAA8B8;
+    color: #9D1539;
 }
-
+QPushButton:disabled, QPushButton#PrimaryButton:disabled {
+    background-color: #EDE9EB;
+    border-color: #E5DFE2;
+    color: #71666E;
+}
+QLineEdit:focus, QComboBox:focus, QPushButton:focus {
+    border-color: #B81D46;
+}
+QPushButton#PrimaryButton:focus {
+    border-color: #361025;
+}
 QTabWidget::pane {
     border: none;
+    border-top: 1px solid #E3DDDF;
     background: transparent;
 }
-
 QTabBar::tab {
     background: transparent;
-    color: #64748B;
-    padding: 7px 16px;
-    margin-right: 4px;
-    border-bottom: 2px solid transparent;
+    color: #635A63;
+    margin-right: 18px;
+    padding: 11px 5px 10px;
+    border-bottom: 3px solid transparent;
     font-weight: 600;
 }
-
 QTabBar::tab:selected {
-    color: #4F46E5;
-    border-bottom: 2px solid #4F46E5;
+    color: #AE173E;
+    border-bottom-color: #C3204A;
 }
-
 QTabBar::tab:hover:!selected {
-    color: #1E293B;
+    color: #201B20;
 }
-
 QCheckBox {
     spacing: 6px;
+}
+QCheckBox:focus {
+    color: #A41137;
 }
 """

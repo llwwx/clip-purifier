@@ -1,28 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="670" height="22" viewBox="0 0 670 22" xml:lang="zh-CN" role="img" aria-labelledby="title">
-<title id="title">Clip Purifier · Python 3.10+ · 运行依赖 PySide6 基础包 + pynput¹ · 版本 0.1.0 · Ruff 0.17.8 · 许可 MIT</title>
-<rect x="0" y="0" width="111" height="22" rx="5" fill="#223045" stroke="none"/>
-<rect x="59" y="0" width="52" height="22" rx="5" fill="#51dbc8" stroke="none"/>
-<rect x="59" y="0" width="5" height="22" rx="0" fill="#51dbc8" stroke="none"/>
-<text x="29.5" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.4" fill="#f5f8ff" text-anchor="middle" font-weight="650">Python</text>
-<text x="85.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#0a1221" text-anchor="middle" font-weight="650">3.10+</text>
-<rect x="119" y="0" width="251" height="22" rx="5" fill="#223045" stroke="none"/>
-<rect x="189" y="0" width="181" height="22" rx="5" fill="#51dbc8" stroke="none"/>
-<rect x="189" y="0" width="5" height="22" rx="0" fill="#51dbc8" stroke="none"/>
-<text x="154.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.4" fill="#f5f8ff" text-anchor="middle" font-weight="650">运行依赖</text>
-<text x="279.5" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#0a1221" text-anchor="middle" font-weight="650">PySide6 基础包 + pynput¹</text>
-<rect x="378" y="0" width="93" height="22" rx="5" fill="#223045" stroke="none"/>
-<rect x="422" y="0" width="49" height="22" rx="5" fill="#51dbc8" stroke="none"/>
-<rect x="422" y="0" width="5" height="22" rx="0" fill="#51dbc8" stroke="none"/>
-<text x="400.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.4" fill="#f5f8ff" text-anchor="middle" font-weight="650">版本</text>
-<text x="446.5" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#0a1221" text-anchor="middle" font-weight="650">0.1.0</text>
-<rect x="479" y="0" width="97" height="22" rx="5" fill="#223045" stroke="none"/>
-<rect x="520" y="0" width="56" height="22" rx="5" fill="#51dbc8" stroke="none"/>
-<rect x="520" y="0" width="5" height="22" rx="0" fill="#51dbc8" stroke="none"/>
-<text x="499.5" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.4" fill="#f5f8ff" text-anchor="middle" font-weight="650">Ruff</text>
-<text x="548.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#0a1221" text-anchor="middle" font-weight="650">0.17.8</text>
-<rect x="584" y="0" width="86" height="22" rx="5" fill="#223045" stroke="none"/>
-<rect x="628" y="0" width="42" height="22" rx="5" fill="#51dbc8" stroke="none"/>
-<rect x="628" y="0" width="5" height="22" rx="0" fill="#51dbc8" stroke="none"/>
-<text x="606.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.4" fill="#f5f8ff" text-anchor="middle" font-weight="650">许可</text>
-<text x="649.0" y="15.6" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#0a1221" text-anchor="middle" font-weight="650">MIT</text>
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="716" height="22" viewBox="0 0 716 22" role="img" aria-labelledby="title desc">
+<title id="title">Python 3.10+  ·  运行依赖 PySide6 基础包 + pynput¹  ·  版本 0.1.0  ·  Ruff 0.17.8  ·  许可 MIT</title>
+<desc id="desc">Python 3.10+  ·  运行依赖 PySide6 基础包 + pynput¹  ·  版本 0.1.0  ·  Ruff 0.17.8  ·  许可 MIT</desc>
+<defs>
+</defs>
+<g xml:space="preserve">
+<rect x="0" y="0" width="716" height="22" rx="8" fill="#faf7f6"/>
+<text x="6" y="16" font-size="13" fill="#27242b" font-weight="500" font-family="'Segoe UI','Helvetica Neue',Arial,'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" text-anchor="start">Python</text>
+<text x="108" y="16" font-size="14" fill="#b81c46" font-weight="700" font-family="Consolas,'SFMono-Regular','Liberation Mono','Microsoft YaHei','Noto Sans CJK SC',monospace" text-anchor="end">3.10+</text>
+<line x1="120" y1="4" x2="120" y2="18" stroke="#b81c46" stroke-width="1" opacity="0.38"/>
+<text x="132" y="16" font-size="13" fill="#27242b" font-weight="500" font-family="'Segoe UI','Helvetica Neue',Arial,'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" text-anchor="start">运行依赖</text>
+<text x="401" y="16" font-size="14" fill="#b81c46" font-weight="700" font-family="Consolas,'SFMono-Regular','Liberation Mono','Microsoft YaHei','Noto Sans CJK SC',monospace" text-anchor="end">PySide6 基础包 + pynput¹</text>
+<line x1="413" y1="4" x2="413" y2="18" stroke="#b81c46" stroke-width="1" opacity="0.38"/>
+<text x="425" y="16" font-size="13" fill="#27242b" font-weight="500" font-family="'Segoe UI','Helvetica Neue',Arial,'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" text-anchor="start">版本</text>
+<text x="505" y="16" font-size="14" fill="#b81c46" font-weight="700" font-family="Consolas,'SFMono-Regular','Liberation Mono','Microsoft YaHei','Noto Sans CJK SC',monospace" text-anchor="end">0.1.0</text>
+<line x1="517" y1="4" x2="517" y2="18" stroke="#b81c46" stroke-width="1" opacity="0.38"/>
+<text x="529" y="16" font-size="13" fill="#27242b" font-weight="500" font-family="'Segoe UI','Helvetica Neue',Arial,'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" text-anchor="start">Ruff</text>
+<text x="623" y="16" font-size="14" fill="#b81c46" font-weight="700" font-family="Consolas,'SFMono-Regular','Liberation Mono','Microsoft YaHei','Noto Sans CJK SC',monospace" text-anchor="end">0.17.8</text>
+<line x1="635" y1="4" x2="635" y2="18" stroke="#b81c46" stroke-width="1" opacity="0.38"/>
+<text x="647" y="16" font-size="13" fill="#27242b" font-weight="500" font-family="'Segoe UI','Helvetica Neue',Arial,'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" text-anchor="start">许可</text>
+<text x="710" y="16" font-size="14" fill="#b81c46" font-weight="700" font-family="Consolas,'SFMono-Regular','Liberation Mono','Microsoft YaHei','Noto Sans CJK SC',monospace" text-anchor="end">MIT</text>
+</g>
 </svg>

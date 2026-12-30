@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
-    QComboBox,
     QFormLayout,
     QFrame,
     QHBoxLayout,
@@ -14,7 +13,9 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPlainTextEdit,
     QPushButton,
+    QScrollArea,
     QSplitter,
+    QStackedWidget,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -24,7 +25,8 @@ from clip_purifier import __app_name__, __version__
 from clip_purifier.config import AppConfig, get_config_path
 from clip_purifier.core.cleaner import CleanResult, TableFormat, purify
 from clip_purifier.platform.hotkey import HotkeyBindingResult
-from clip_purifier.ui.resources import APP_STYLESHEET, create_app_icon
+from clip_purifier.ui.resources import APP_STYLESHEET, FormatSelector, create_app_icon
+from clip_purifier.ui.table_preview import TablePreview
 
 
 class FloatingWindow(QWidget):
@@ -43,16 +45,17 @@ class FloatingWindow(QWidget):
         self._force_quit = False
         self._current_html: str | None = None
         self._syncing_ui = False
+        self._table_shape: tuple[int, int] | None = None
+        self._table_summary = ""
 
         self.setObjectName("FloatingRoot")
         self.setWindowTitle(f"{__app_name__} — 剪贴板格式净化器")
         self.setWindowIcon(create_app_icon(64))
-        self.resize(780, 520)
+        self.resize(900, 560)
         self.setMinimumSize(620, 420)
         self.setStyleSheet(APP_STYLESHEET)
 
         self._build_ui()
-        self.char_count_label.setMinimumHeight(self.combo_table_input.sizeHint().height())
         self._apply_window_flags(initial=True)
         self.load_from_config(self._config)
 
@@ -70,15 +73,19 @@ class FloatingWindow(QWidget):
         header = QFrame()
         header.setObjectName("HeaderBar")
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(16, 10, 16, 10)
+        header_layout.setContentsMargins(18, 12, 18, 12)
         header_layout.setSpacing(10)
 
         icon_label = QLabel()
-        icon_label.setPixmap(create_app_icon(24).pixmap(24, 24))
+        icon_label.setPixmap(create_app_icon(34).pixmap(34, 34))
         title_label = QLabel(__app_name__)
         title_label.setObjectName("TitleLabel")
         version_badge = QLabel(f"v{__version__}")
         version_badge.setObjectName("VersionBadge")
+
+        self.btn_read_clip = QPushButton("读取剪贴板")
+        self.btn_read_clip.clicked.connect(self.request_read_clipboard.emit)
+        self.btn_read_clip.setToolTip("载入当前剪贴板的内容，并将输入格式恢复为自动识别")
 
         self.pin_btn = QPushButton("置顶")
         self.pin_btn.setObjectName("PinButton")
@@ -90,18 +97,23 @@ class FloatingWindow(QWidget):
         header_layout.addWidget(title_label)
         header_layout.addWidget(version_badge)
         header_layout.addStretch(1)
+        header_layout.addWidget(self.btn_read_clip)
         header_layout.addWidget(self.pin_btn)
         root.addWidget(header)
 
         # Tabs
         body = QWidget()
         body_layout = QVBoxLayout(body)
-        body_layout.setContentsMargins(14, 8, 14, 14)
+        body_layout.setContentsMargins(18, 0, 18, 16)
         body_layout.setSpacing(8)
 
         self.tabs = QTabWidget()
         self.tabs.addTab(self._build_preview_tab(), "净化预览")
-        self.tabs.addTab(self._build_settings_tab(), "设置与快捷键")
+        settings = QScrollArea()
+        settings.setWidgetResizable(True)
+        settings.setFrameShape(QFrame.Shape.NoFrame)
+        settings.setWidget(self._build_settings_tab())
+        self.tabs.addTab(settings, "设置与快捷键")
         body_layout.addWidget(self.tabs)
 
         root.addWidget(body, 1)
@@ -109,24 +121,30 @@ class FloatingWindow(QWidget):
     def _build_preview_tab(self) -> QWidget:
         tab = QWidget()
         layout = QVBoxLayout(tab)
-        layout.setContentsMargins(0, 8, 0, 0)
+        layout.setContentsMargins(0, 12, 0, 0)
         layout.setSpacing(10)
 
         # Quick rule toggles bar
         rule_card = QFrame()
-        rule_card.setObjectName("Card")
+        rule_card.setObjectName("RuleBar")
         rule_layout = QHBoxLayout(rule_card)
-        rule_layout.setContentsMargins(12, 8, 12, 8)
-        rule_layout.setSpacing(14)
+        rule_layout.setContentsMargins(12, 10, 12, 10)
+        rule_layout.setSpacing(15)
 
-        self.chk_line_breaks = QCheckBox("去除多余断行")
-        self.chk_cjk_spacing = QCheckBox("修复中英文空格")
-        self.chk_fullwidth = QCheckBox("全角字母数字")
-        self.chk_strip_markdown = QCheckBox("去除 Markdown 符号")
-        self.combo_table_fmt = QComboBox()
+        rule_title = QLabel("文字规则")
+        rule_title.setObjectName("RuleTitle")
+        rule_layout.addWidget(rule_title)
+        self.chk_line_breaks = QCheckBox("合并断行")
+        self.chk_cjk_spacing = QCheckBox("中英文空格")
+        self.chk_fullwidth = QCheckBox("全角转半角")
+        self.chk_fullwidth.setToolTip("将全角字母和数字转换为半角")
+        self.chk_strip_markdown = QCheckBox("去除 Markdown")
+        self.chk_strip_markdown.setToolTip("去除原文中的 Markdown 标记，保留新生成的表格")
+        self.combo_table_fmt = FormatSelector()
+        self.combo_table_fmt.setAccessibleName("表格输出格式")
         self.combo_table_fmt.addItem("表格 → Markdown", "markdown")
         self.combo_table_fmt.addItem("表格 → CSV", "csv")
-        self.combo_table_fmt.addItem("表格转换: 关闭", "none")
+        self.combo_table_fmt.addItem("关闭表格转换", "none")
 
         for cb in (
             self.chk_line_breaks,
@@ -142,25 +160,23 @@ class FloatingWindow(QWidget):
         rule_layout.addWidget(self.chk_fullwidth)
         rule_layout.addWidget(self.chk_strip_markdown)
         rule_layout.addStretch(1)
-        rule_layout.addWidget(self.combo_table_fmt)
         layout.addWidget(rule_card)
-
-        # Diagnostics banner
-        self.status_banner = QLabel("点击「读取剪贴板」或按下全局快捷键开始净化")
-        self.status_banner.setObjectName("StatusBanner")
-        layout.addWidget(self.status_banner)
 
         # Split Before / After editors
         splitter = QSplitter(Qt.Orientation.Horizontal)
+        splitter.setChildrenCollapsible(False)
+        splitter.setHandleWidth(12)
 
-        left_pane = QWidget()
+        left_pane = QFrame()
+        left_pane.setObjectName("EditorPane")
         left_layout = QVBoxLayout(left_pane)
-        left_layout.setContentsMargins(0, 0, 4, 0)
-        left_layout.setSpacing(4)
+        left_layout.setContentsMargins(0, 0, 0, 0)
+        left_layout.setSpacing(0)
         left_header = QHBoxLayout()
+        left_header.setContentsMargins(12, 8, 10, 8)
         left_title = QLabel("原始内容")
         left_title.setToolTip("可直接粘贴测试")
-        self.combo_table_input = QComboBox()
+        self.combo_table_input = FormatSelector()
         self.combo_table_input.setAccessibleName("表格输入格式")
         self.combo_table_input.addItem("自动识别", "auto")
         self.combo_table_input.addItem("CSV 输入", "csv")
@@ -168,7 +184,8 @@ class FloatingWindow(QWidget):
         self.combo_table_input.setToolTip("仅应用于本次预览，重新读取剪贴板后恢复自动识别")
         self.combo_table_input.currentIndexChanged.connect(self._on_table_input_changed)
         left_title.setObjectName("PaneTitle")
-        self.html_badge = QLabel("含 HTML 表格")
+        self.html_badge = QLabel("HTML")
+        self.html_badge.setToolTip("本次读取还包含 HTML 表格")
         self.html_badge.setObjectName("HtmlBadge")
         self.html_badge.setVisible(False)
         left_header.addWidget(left_title)
@@ -177,52 +194,79 @@ class FloatingWindow(QWidget):
         left_header.addWidget(self.combo_table_input)
 
         self.input_edit = QPlainTextEdit()
-        self.input_edit.setPlaceholderText(
-            "从 PDF、网页或 Excel 复制内容后，按快捷键或点击「读取剪贴板」..."
-        )
+        self.input_edit.setAccessibleName("原始内容")
+        self.input_edit.setPlaceholderText("在这里粘贴文字或表格，也可以点击上方的「读取剪贴板」。")
+        left_title.setBuddy(self.input_edit)
         self.input_edit.textChanged.connect(self._on_input_manually_edited)
         left_layout.addLayout(left_header)
         left_layout.addWidget(self.input_edit, 1)
 
-        right_pane = QWidget()
+        right_pane = QFrame()
+        right_pane.setObjectName("EditorPane")
         right_layout = QVBoxLayout(right_pane)
-        right_layout.setContentsMargins(4, 0, 0, 0)
-        right_layout.setSpacing(4)
+        right_layout.setContentsMargins(0, 0, 0, 0)
+        right_layout.setSpacing(0)
         right_header = QHBoxLayout()
-        right_title = QLabel("净化结果（支持微调后复制）")
+        right_header.setContentsMargins(12, 8, 10, 8)
+        right_title = QLabel("净化结果")
         right_title.setObjectName("PaneTitle")
-        self.char_count_label = QLabel("")
-        self.char_count_label.setObjectName("PaneTitle")
         right_header.addWidget(right_title)
         right_header.addStretch(1)
-        right_header.addWidget(self.char_count_label)
+        right_header.addWidget(self.combo_table_fmt)
 
         self.output_edit = QPlainTextEdit()
-        self.output_edit.setPlaceholderText(
-            "净化后的整洁文本或 Markdown / CSV 表格会实时显示在这里"
-        )
+        self.output_edit.setAccessibleName("净化结果，可编辑后复制")
+        self._output_hint = "结果会实时显示在这里。复制前可直接修改文字。"
+        self.output_edit.setPlaceholderText(self._output_hint)
+        self.output_edit.textChanged.connect(self._on_output_edited)
+        right_title.setBuddy(self.output_edit)
+        self.table_preview = TablePreview()
+        self.output_stack = QStackedWidget()
+        self.output_stack.addWidget(self.output_edit)
+        self.output_stack.addWidget(self.table_preview)
         right_layout.addLayout(right_header)
-        right_layout.addWidget(self.output_edit, 1)
+        right_layout.addWidget(self.output_stack, 1)
 
         splitter.addWidget(left_pane)
         splitter.addWidget(right_pane)
-        splitter.setSizes([360, 380])
+        splitter.setSizes([420, 440])
         layout.addWidget(splitter, 1)
+
+        info = QHBoxLayout()
+        self.status_kind = QLabel("待输入")
+        self.status_kind.setObjectName("StatusKind")
+        info.addWidget(self.status_kind)
+        self.status_banner = QLabel("粘贴内容后先核对预览，再选择复制。")
+        self.status_banner.setWordWrap(True)
+        self.status_banner.setObjectName("StatusBanner")
+        info.addWidget(self.status_banner, 1)
+        self.char_count_label = QLabel("0 → 0 字符")
+        self.char_count_label.setObjectName("CountLabel")
+        info.addWidget(self.char_count_label)
+        layout.addLayout(info)
 
         # Footer action bar
         footer = QHBoxLayout()
         footer.setSpacing(8)
-        self.btn_read_clip = QPushButton("读取剪贴板")
-        self.btn_read_clip.clicked.connect(self.request_read_clipboard.emit)
+        self.btn_table = QPushButton("表格预览")
+        self.btn_table.setToolTip("只读查看输出表格的单元格，复制时仍使用完整的输出文本")
+        self.btn_table.setCheckable(True)
+        self.btn_table.toggled.connect(self._show_table)
+        self.btn_table.hide()
 
         self.btn_copy = QPushButton("复制结果")
         self.btn_copy.clicked.connect(self._copy_only)
+        self.btn_copy.setEnabled(False)
+        self._copy_feedback = QTimer(self)
+        self._copy_feedback.setSingleShot(True)
+        self._copy_feedback.timeout.connect(lambda: self.btn_copy.setText("复制结果"))
 
         self.btn_copy_hide = QPushButton("复制并隐藏 (Ctrl+Enter)")
         self.btn_copy_hide.setObjectName("PrimaryButton")
         self.btn_copy_hide.clicked.connect(self._copy_and_hide)
+        self.btn_copy_hide.setEnabled(False)
 
-        footer.addWidget(self.btn_read_clip)
+        footer.addWidget(self.btn_table)
         footer.addStretch(1)
         footer.addWidget(self.btn_copy)
         footer.addWidget(self.btn_copy_hide)
@@ -306,7 +350,8 @@ class FloatingWindow(QWidget):
         # Bottom config info & reset
         bottom_row = QHBoxLayout()
         cfg_label = QLabel(f"配置文件: {get_config_path()}")
-        cfg_label.setStyleSheet("color: #64748B; font-size: 11.5px;")
+        cfg_label.setObjectName("CountLabel")
+        cfg_label.setWordWrap(True)
         cfg_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.btn_reset = QPushButton("恢复默认设置")
         self.btn_reset.clicked.connect(self.reset_defaults_requested.emit)
@@ -345,6 +390,7 @@ class FloatingWindow(QWidget):
 
     def set_clipboard_content(self, plain_text: str, html: str | None = None) -> CleanResult:
         """Load fresh clipboard content into the preview panes and compute purified output."""
+        self.btn_table.setChecked(False)
         self._syncing_ui = True
         try:
             self.combo_table_input.setCurrentIndex(0)
@@ -373,21 +419,68 @@ class FloatingWindow(QWidget):
             kind = options.table_input.upper()
             hint = f"{kind} 解析失败，请检查引号、列数及表格大小（至少两行两列）"
             result = CleanResult(text="", changed=False, actions=[hint])
-            self.status_banner.setText(hint)
             valid = False
         else:
-            self.status_banner.setText(result.summary)
             valid = True
-        if valid != self.btn_copy.isEnabled():
-            self.status_banner.setStyleSheet(
-                "" if valid else "background: #fff7ed; color: #9a3412; border-color: #fdba74;"
-            )
+        kind = "表格" if result.is_table else "文本" if result.text else "待输入"
+        self._set_status(kind if valid else "待修正", result.summary, error=not valid)
         self.output_edit.setReadOnly(not valid)
-        self.output_edit.setPlainText(result.text)
-        self.btn_copy.setEnabled(valid)
-        self.btn_copy_hide.setEnabled(valid)
-        self.char_count_label.setText(f"{len(plain)} → {len(result.text)} 字符")
+        self.output_edit.setPlaceholderText(
+            self._output_hint if valid else "请先修正原始内容或切换输入格式。"
+        )
+        with QSignalBlocker(self.output_edit):
+            self.output_edit.setPlainText(result.text)
+        self._update_copy_state(result.text)
+        self._table_shape = (result.table_rows, result.table_cols) if result.is_table else None
+        self._table_summary = result.summary if result.is_table else ""
+        self.btn_table.setVisible(result.is_table)
+        if not result.is_table:
+            self.btn_table.setChecked(False)
+        elif self.btn_table.isChecked():
+            self._show_table(True)
         return result
+
+    def _set_status(self, kind: str, message: str, *, error: bool = False) -> None:
+        self.status_kind.setText(kind)
+        self.status_banner.setText(message)
+        self.status_kind.setStyleSheet("color: #8d222d; background: #ffe1e4;" if error else "")
+
+    def _update_copy_state(self, text: str) -> None:
+        self._copy_feedback.stop()
+        self.btn_copy.setText("复制结果")
+        self.btn_copy.setEnabled(bool(text))
+        self.btn_copy_hide.setEnabled(bool(text))
+        size = len(self.input_edit.toPlainText())
+        self.char_count_label.setText(f"{size} → {len(text)} 字符")
+
+    def _on_output_edited(self) -> None:
+        # A manual edit may change the shape. Do not keep showing a stale grid or counts.
+        self._table_shape = None
+        self.btn_table.setChecked(False)
+        self.btn_table.hide()
+        self._update_copy_state(self.output_edit.toPlainText())
+        self._set_status("已编辑", "复制当前结果。更改原文或规则会重新生成结果。")
+
+    def _show_table(self, checked: bool) -> None:
+        if checked:
+            self.output_stack.setCurrentWidget(self.table_preview)
+            if self._table_shape is None or not self.table_preview.display(
+                self.output_edit.toPlainText(), self._config.table_format, self._table_shape
+            ):
+                self.btn_table.setChecked(False)
+                self.btn_table.hide()
+                self._set_status("文本", "无法完整还原单元格，请直接核对输出文本。")
+                return
+            self.btn_table.setText("返回文本")
+            fmt = "Markdown" if self._config.table_format == "markdown" else "CSV"
+            rows, cols = self._table_shape
+            self._set_status("只读预览", f"{rows} 行 × {cols} 列。复制完整 {fmt} 文本。")
+        else:
+            self.table_preview.cells.replace([])
+            self.output_stack.setCurrentWidget(self.output_edit)
+            self.btn_table.setText("表格预览")
+            if self._table_shape:
+                self._set_status("表格", self._table_summary)
 
     def set_hotkey_status(self, results: dict[str, HotkeyBindingResult]) -> None:
         parts: list[str] = []
@@ -446,6 +539,7 @@ class FloatingWindow(QWidget):
         self.recompute_preview()
 
     def _on_pin_toggled(self, checked: bool) -> None:
+        self.pin_btn.setText("已置顶" if checked else "置顶")
         if self._syncing_ui:
             return
         self._config.always_on_top = checked
@@ -485,8 +579,8 @@ class FloatingWindow(QWidget):
         if not text:
             return
         self.request_copy_text.emit(text)
-        self.btn_copy.setText("已复制 ✓")
-        QTimer.singleShot(1200, lambda: self.btn_copy.setText("复制结果"))
+        self.btn_copy.setText("已复制")
+        self._copy_feedback.start(1200)
 
     def _copy_and_hide(self) -> None:
         if not self.btn_copy_hide.isEnabled():
