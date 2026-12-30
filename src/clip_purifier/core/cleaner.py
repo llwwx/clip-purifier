@@ -15,11 +15,13 @@ from clip_purifier.core.rules import (
 from clip_purifier.core.tables import (
     DetectedTable,
     detect_table,
+    read_delimited_table,
     table_to_csv,
     table_to_markdown,
 )
 
 TableFormat = Literal["markdown", "csv", "none"]
+TableInput = Literal["auto", "csv", "tsv"]
 
 
 @dataclass(slots=True)
@@ -31,6 +33,7 @@ class CleanOptions:
     normalize_fullwidth: bool = True
     strip_markdown: bool = False
     table_format: TableFormat = "markdown"
+    table_input: TableInput = "auto"
 
 
 @dataclass(slots=True)
@@ -87,17 +90,24 @@ def purify(
     opts = options or CleanOptions()
     original = plain_text or ""
 
-    if not original.strip() and not (html and html.strip()):
+    if opts.table_input != "auto" and opts.table_format == "none":
+        raise ValueError("Explicit table input needs markdown or csv output")
+    if opts.table_input == "auto" and not original.strip() and not (html and html.strip()):
         return CleanResult(text="", changed=False, actions=["剪贴板为空"])
 
     # 1. Table detection & conversion (runs before line-break merging so row boundaries stay intact)
     if opts.table_format != "none":
-        detected: DetectedTable | None = detect_table(original, html=html)
+        detected: DetectedTable | None = (
+            detect_table(original, html=html)
+            if opts.table_input == "auto"
+            else read_delimited_table(original, opts.table_input)
+        )
         if detected is not None:
             cell_fn = lambda c: _clean_cell_text(c, opts)  # noqa: E731
             source_label = {
                 "html": "HTML",
                 "tsv": "TSV",
+                "csv": "CSV",
                 "space": "空格对齐",
                 "markdown": "Markdown",
                 "numeric": "学术数值",

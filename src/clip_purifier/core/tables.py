@@ -15,7 +15,7 @@ class DetectedTable:
     """Normalized rectangular 2D table extracted from HTML or plain text."""
 
     rows: list[list[str]]
-    source: str  # "html" | "tsv" | "space" | "markdown" | "numeric"
+    source: str  # "html" | "tsv" | "csv" | "space" | "markdown" | "numeric"
     prefix_lines: list[str] = field(default_factory=list)
     suffix_lines: list[str] = field(default_factory=list)
 
@@ -213,6 +213,62 @@ def _is_table_suffix_line(line: str) -> bool:
     return bool(_TABLE_SUFFIX_RE.match(stripped))
 
 
+def read_delimited_table(text: str, source: str) -> DetectedTable:
+    """Parse an explicit CSV or TSV selection before any line or cell cleanup.
+
+    Honor quoted separators, doubled quotes and embedded newlines. Do not include
+    cell contents in diagnostics, or silently treat malformed data as prose.
+    """
+    if source not in ("csv", "tsv"):
+        raise ValueError("Expected csv or tsv input")
+    stream = io.StringIO(text.removeprefix("\ufeff"), newline="")
+    reader = csv.reader(stream, delimiter="," if source == "csv" else "\t", strict=True)
+    rows: list[list[str]] = []
+    try:
+        for row in reader:
+            if not row:
+                continue
+            if rows and len(row) != len(rows[0]):
+                raise ValueError(
+                    f"Record {len(rows) + 1} has width {len(row)}, expected {len(rows[0])}"
+                )
+            rows.append([_clean_cell(cell) for cell in row])
+    except csv.Error as exc:
+        raise ValueError(f"Invalid {source.upper()} near line {reader.line_num}: {exc}") from None
+    if len(rows) < 2 or len(rows[0]) < 2:
+        raise ValueError(f"{source.upper()} needs at least two rows and two columns")
+    return DetectedTable(rows=rows, source=source)
+
+
+def _markdown_cells(line: str) -> list[str]:
+    """An odd run of backslashes before a pipe escapes it inside a cell."""
+    pieces = line.strip().removeprefix("|").split("|")
+    cells: list[str] = []
+    pending: list[str] = []
+    for piece in pieces[:-1]:
+        prefix = piece.rstrip("\\")
+        count = len(piece) - len(prefix)
+        pending.extend((prefix, "\\" * (count // 2)))
+        if count % 2:
+            pending.append("|")
+        else:
+            cells.append(_clean_cell("".join(pending)))
+            pending.clear()
+    if pending or pieces[-1]:
+        cells.append(_clean_cell("".join(pending) + pieces[-1]))
+    return cells
+
+
+def _escape_markdown_pipes(cell: str) -> str:
+    """Make a literal pipe unambiguous even when preceded by a literal backslash."""
+    pieces = cell.split("|")
+    encoded: list[str] = []
+    for piece in pieces[:-1]:
+        count = len(piece) - len(piece.rstrip("\\"))
+        encoded.append(piece + "\\" * (count + 1) + "|")
+    return "".join(encoded) + pieces[-1]
+
+
 def _extract_markdown_pipe_table(lines: list[str]) -> DetectedTable | None:
     if len(lines) < 2:
         return None
@@ -220,17 +276,13 @@ def _extract_markdown_pipe_table(lines: list[str]) -> DetectedTable | None:
         return None
 
     parsed_rows: list[list[str]] = []
-    for line in lines:
-        if _MD_SEPARATOR_RE.match(line):
+    for position, line in enumerate(lines):
+        if position == 1 and _MD_SEPARATOR_RE.match(line):
             continue
-        stripped = line.strip()
-        if stripped.startswith("|"):
-            stripped = stripped[1:]
-        if stripped.endswith("|"):
-            stripped = stripped[:-1]
-        cells = [_clean_cell(c) for c in stripped.split("|")]
-        if len(cells) >= 2:
-            parsed_rows.append(cells)
+        cells = _markdown_cells(line)
+        if len(cells) < 2:
+            return None
+        parsed_rows.append(cells)
 
     if len(parsed_rows) < 2:
         return None
@@ -474,7 +526,7 @@ def table_to_markdown(
     if not rows:
         return ""
 
-    escaped = [[cell.replace("|", r"\|") for cell in row] for row in rows]
+    escaped = [[_escape_markdown_pipes(cell) for cell in row] for row in rows]
     header = escaped[0]
     body = escaped[1:]
     sep = ["---"] * len(header)

@@ -1,6 +1,6 @@
 """Pure-Python text and table purification engine."""
 
-from clip_purifier.core.cleaner import CleanOptions, CleanResult, TableFormat, purify
+from clip_purifier.core.cleaner import CleanOptions, CleanResult, TableFormat, TableInput, purify
 from clip_purifier.core.rules import (
     fix_cjk_latin_spacing,
     merge_line_breaks,
@@ -13,6 +13,7 @@ from clip_purifier.core.tables import (
     detect_table,
     extract_html_table,
     extract_plain_text_table,
+    read_delimited_table,
     table_to_csv,
     table_to_markdown,
 )
@@ -22,6 +23,8 @@ __all__ = [
     "CleanResult",
     "DetectedTable",
     "TableFormat",
+    "TableInput",
+    "read_delimited_table",
     "detect_table",
     "extract_html_table",
     "extract_plain_text_table",

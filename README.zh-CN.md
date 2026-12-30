@@ -12,6 +12,22 @@
 
 </div>
 
+**一分钟转换电子表格** · 把导出的 CSV 转成 Markdown，避免引号内的逗号和跨行备注被拆成额外的列或行。以下在仓库根目录用 Python 3.10+ 和 Bash 运行[示例 CSV](examples/quoted.csv)。
+
+```bash
+python -m pip install .
+python -m clip_purifier --cli --table-input csv < examples/quoted.csv
+```
+
+```text
+| Method | Note | Score |
+| --- | --- | --- |
+| A\|B | fast, stable | 0.94 |
+| Baseline | line one line two | 0.87 |
+```
+
+PowerShell 可用 `Get-Content -Raw examples/quoted.csv | python -m clip_purifier --cli --table-input csv`。两种写法均使用标准输入，不读写剪贴板。单元格内连续空白会合并为一个空格。
+
 ## 为什么需要 Clip Purifier？
 
 PDF 换行可能把一句话切成两段，Markdown 标记也常被原样带进文档。若统一替换空白字符，表格中的制表符又会丢失。先区分表格和正文，再检查清理结果。
@@ -69,23 +85,42 @@ assert result.text.splitlines()[-1] == "Ours,96.4%"
 python -m pytest tests/test_cleaner.py tests/test_stdin.py
 ```
 
-![桌面预览](assets/preview-window.png)
+![带引号与转义竖线的 CSV 表格预览](assets/preview-window.png)
+
+这张 Qt 离屏截图使用合成记录，包含[示例 CSV](examples/quoted.csv) 的前三行。
 
 ## 输入、输出与退出码
 
 | 项目 | 约束 |
 | --- | --- |
 | `--cli` | 从标准输入读取 UTF-8，向标准输出写清理结果，无需启动 Qt。 |
+| `--table-input` | 选择 `auto`（默认）、`csv` 或 `tsv`。显式输入模式按带引号的记录读取纯文本。 |
 | `--table-format` | 指定 `markdown`、`csv` 或 `none`，默认 `markdown`。 |
 | `--keep-line-breaks` / `--no-cjk-spacing` | 保留原有换行或关闭中英间距修正。 |
 
-`0` 转换成功，空输入也视为成功 · `2` 命令行参数无效。
+`0` 转换成功，自动模式下空输入也视为成功 · `2` 命令行参数无效或显式指定的表格格式有误。
 
 以 JSON 展示的部分 `CleanResult` 字段。命令行直接输出文本。
 
 ```json
 {"changed": true, "is_table": true, "table_rows": 3, "table_cols": 2}
 ```
+
+## 处理带引号的表格
+
+在浮窗中读取或粘贴文本，再从左侧编辑框上方选择 **CSV 输入** 或 **TSV 输入**。该选择仅对本次预览生效。再次读取剪贴板会恢复自动识别。输入不完整时结果区会清空并暂停复制，修正后自动恢复。静默快捷键始终采用自动识别。
+
+显式模式直接读取纯文本，即使同时存在 HTML 表格也一样。表格至少两行两列，每行列数相同，引号须配对。引号内的换行或制表符保留在单元格中并整理为空格。字段内的双引号写作 `""`。空字段保留原位置。输出可选 Markdown 或 CSV。正文、表题及脚注请使用自动识别。
+
+```python
+from clip_purifier.core import CleanOptions, purify
+
+result = purify('Key,Note\nA,"fast, stable"', options=CleanOptions(table_input="csv"))
+assert result.table_cols == 2
+assert result.text.endswith("| A | fast, stable |")
+```
+
+输出 CSV 时会清理文本并按需加引号。导入电子表格前请复核公式及有特殊意义的空白。回读生成的 Markdown 时，会识别已转义的竖线。
 
 ## 核心功能
 
@@ -116,13 +151,13 @@ python -m pytest tests/test_cleaner.py tests/test_stdin.py
 
 ## 平台支持边界
 
-核心清洗引擎为 100% 纯 Python 零第三方依赖实现，系统能力（全局快捷键、开机自启）已分层解耦，并配置了 GitHub Actions 三端自动测试与发版构建：
+文本与表格引擎仅用 Python 标准库。CI 矩阵测试 CLI 转换和 Qt 离屏预览。全局快捷键、系统托盘及登录启动功能取决于实际桌面会话。桌面程序有独立的发布构建流程。
 
-| 平台 | 支持级别 | 全局快捷键实现 | 说明 |
-| --- | --- | --- | --- |
-| **Windows 10/11** | 一等公民（本地完整验证 + 单文件 `.exe`） | 原生 Win32 `RegisterHotKey`（`ctypes`，无钩子延迟） | 推荐平台，已完成本地功能、回归测试与 `.exe` 打包验证 |
-| **Linux (X11)** | Beta（GitHub Actions CI 自动测试与构建） | `pynput` | Wayland 受桌面安全策略限制，推荐使用托盘/浮窗或 `--cli` |
-| **macOS** | Beta（GitHub Actions CI 自动测试与构建） | `pynput` | 首次使用全局快捷键需在「系统设置 → 隐私与安全性 → 辅助功能」授权 |
+| 平台 | 全局快捷键实现 | 说明 |
+| --- | --- | --- |
+| **Windows 10/11** | `ctypes` 调用 Win32 `RegisterHotKey` | 管道请用 `python -m clip_purifier --cli`，桌面程序可能没有控制台。 |
+| **Linux (X11)** | `pynput` | Wayland 限制全局快捷键时，可使用浮窗或 CLI。 |
+| **macOS** | `pynput` | 全局快捷键可能需要辅助功能授权。 |
 
 ### CLI 管道模式（`--cli`）
 

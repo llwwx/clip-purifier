@@ -52,6 +52,7 @@ class FloatingWindow(QWidget):
         self.setStyleSheet(APP_STYLESHEET)
 
         self._build_ui()
+        self.char_count_label.setMinimumHeight(self.combo_table_input.sizeHint().height())
         self._apply_window_flags(initial=True)
         self.load_from_config(self._config)
 
@@ -157,7 +158,15 @@ class FloatingWindow(QWidget):
         left_layout.setContentsMargins(0, 0, 4, 0)
         left_layout.setSpacing(4)
         left_header = QHBoxLayout()
-        left_title = QLabel("原始内容（可直接粘贴测试）")
+        left_title = QLabel("原始内容")
+        left_title.setToolTip("可直接粘贴测试")
+        self.combo_table_input = QComboBox()
+        self.combo_table_input.setAccessibleName("表格输入格式")
+        self.combo_table_input.addItem("自动识别", "auto")
+        self.combo_table_input.addItem("CSV 输入", "csv")
+        self.combo_table_input.addItem("TSV 输入", "tsv")
+        self.combo_table_input.setToolTip("仅应用于本次预览，重新读取剪贴板后恢复自动识别")
+        self.combo_table_input.currentIndexChanged.connect(self._on_table_input_changed)
         left_title.setObjectName("PaneTitle")
         self.html_badge = QLabel("含 HTML 表格")
         self.html_badge.setObjectName("HtmlBadge")
@@ -165,6 +174,7 @@ class FloatingWindow(QWidget):
         left_header.addWidget(left_title)
         left_header.addWidget(self.html_badge)
         left_header.addStretch(1)
+        left_header.addWidget(self.combo_table_input)
 
         self.input_edit = QPlainTextEdit()
         self.input_edit.setPlaceholderText(
@@ -316,6 +326,7 @@ class FloatingWindow(QWidget):
             self.chk_strip_markdown.setChecked(config.strip_markdown)
             idx = self.combo_table_fmt.findData(config.table_format)
             self.combo_table_fmt.setCurrentIndex(max(0, idx))
+            self.combo_table_input.setEnabled(config.table_format != "none")
 
             self.edit_hk_purify.setText(config.hotkey_purify)
             self.edit_hk_preview.setText(config.hotkey_preview)
@@ -336,6 +347,7 @@ class FloatingWindow(QWidget):
         """Load fresh clipboard content into the preview panes and compute purified output."""
         self._syncing_ui = True
         try:
+            self.combo_table_input.setCurrentIndex(0)
             self._current_html = html if (html and "<table" in html.lower()) else None
             self.html_badge.setVisible(self._current_html is not None)
             self.input_edit.setPlainText(plain_text)
@@ -343,11 +355,37 @@ class FloatingWindow(QWidget):
             self._syncing_ui = False
         return self.recompute_preview()
 
+    def _on_table_input_changed(self) -> None:
+        if not self._syncing_ui:
+            self.recompute_preview()
+
     def recompute_preview(self) -> CleanResult:
         plain = self.input_edit.toPlainText()
-        result = purify(plain, html=self._current_html, options=self._config.to_clean_options())
+        options = self._config.to_clean_options()
+        self.combo_table_input.setEnabled(options.table_format != "none")
+        if options.table_format != "none":
+            options.table_input = self.combo_table_input.currentData()
+        try:
+            result = purify(plain, html=self._current_html, options=options)
+        except ValueError:
+            if options.table_input == "auto":
+                raise
+            kind = options.table_input.upper()
+            hint = f"{kind} 解析失败，请检查引号、列数及表格大小（至少两行两列）"
+            result = CleanResult(text="", changed=False, actions=[hint])
+            self.status_banner.setText(hint)
+            valid = False
+        else:
+            self.status_banner.setText(result.summary)
+            valid = True
+        if valid != self.btn_copy.isEnabled():
+            self.status_banner.setStyleSheet(
+                "" if valid else "background: #fff7ed; color: #9a3412; border-color: #fdba74;"
+            )
+        self.output_edit.setReadOnly(not valid)
         self.output_edit.setPlainText(result.text)
-        self.status_banner.setText(f"✓ {result.summary}")
+        self.btn_copy.setEnabled(valid)
+        self.btn_copy_hide.setEnabled(valid)
         self.char_count_label.setText(f"{len(plain)} → {len(result.text)} 字符")
         return result
 
@@ -451,6 +489,8 @@ class FloatingWindow(QWidget):
         QTimer.singleShot(1200, lambda: self.btn_copy.setText("复制结果"))
 
     def _copy_and_hide(self) -> None:
+        if not self.btn_copy_hide.isEnabled():
+            return
         text = self.output_edit.toPlainText()
         if text:
             self.request_copy_text.emit(text)
