@@ -42,6 +42,50 @@ def test_html_table_with_colspan_and_rowspan() -> None:
     assert csv_out == "模型,指标,\nResNet,OA,95.2%\n,Kappa,0.94"
 
 
+def test_html_zero_rowspan_ends_with_its_row_group() -> None:
+    html = """
+    <table>
+      <thead><tr><th>Part</th><th>Size</th><th>Qty</th></tr></thead>
+      <tbody>
+        <tr><th rowspan="0">Bolt</th><td>M4</td><td>8</td></tr>
+        <tr><td>M6</td><td>4</td></tr>
+      </tbody>
+      <tbody><tr><th>Nut</th><td>M4</td><td>6</td></tr></tbody>
+    </table>
+    """
+    result = purify(
+        "Part Size Qty\nBolt M4 8\nM6 4\nNut M4 6", html, CleanOptions(table_format="csv")
+    )
+    assert result.table_source == "html"
+    assert result.text == "Part,Size,Qty\nBolt,M4,8\n,M6,4\nNut,M4,6"
+
+
+def test_html_positive_rowspan_cannot_push_the_next_group_sideways() -> None:
+    html = """
+    <table>
+      <thead><tr><th rowspan="2">Part</th><th>Qty</th></tr></thead>
+      <tbody><tr><td>A</td><td>1</td></tr></tbody>
+    </table>
+    """
+    table = extract_html_table(html)
+    assert table is not None
+    assert table.rows == [["Part", "Qty"], ["A", "1"]]
+
+
+def test_html_fully_spanned_row_still_counts_toward_rowspan() -> None:
+    html = """
+    <table>
+      <tr><th>Part</th><th>Qty</th></tr>
+      <tr><td colspan="2" rowspan="2">Reserved</td></tr>
+      <tr></tr>
+      <tr><td>B</td><td>2</td></tr>
+    </table>
+    """
+    table = extract_html_table(html)
+    assert table is not None
+    assert table.rows == [["Part", "Qty"], ["Reserved", ""], ["B", "2"]]
+
+
 def test_html_table_ignored_when_mostly_article_text() -> None:
     html = (
         "<div><p>"
