@@ -41,11 +41,18 @@ class _HTMLTableParser(HTMLParser):
         self._table_depth = 0
         self._in_row = False
         self._in_cell = False
-        self._current_table: list[list[tuple[str, int, int]]] = []
+        self._current_table: list[list[str]] = []
+        self._row_group: list[list[tuple[str, int, int]]] = []
         self._current_row: list[tuple[str, int, int]] = []
         self._cell_chunks: list[str] = []
         self._cell_colspan = 1
         self._cell_rowspan = 1
+
+    def _finish_row_group(self) -> None:
+        # A rowspan cannot occupy slots in the next thead, tbody or tfoot.
+        if self._row_group:
+            self._current_table.extend(_expand_spans(self._row_group))
+            self._row_group = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
@@ -54,7 +61,9 @@ class _HTMLTableParser(HTMLParser):
             if self._table_depth == 1:
                 self._current_table = []
         elif self._table_depth == 1:
-            if tag == "tr":
+            if tag in ("thead", "tbody", "tfoot"):
+                self._finish_row_group()
+            elif tag == "tr":
                 self._in_row = True
                 self._current_row = []
             elif tag in ("td", "th") and self._in_row:
@@ -62,7 +71,7 @@ class _HTMLTableParser(HTMLParser):
                 self._cell_chunks = []
                 attr_map = dict(attrs)
                 self._cell_colspan = _parse_span(attr_map.get("colspan"))
-                self._cell_rowspan = _parse_span(attr_map.get("rowspan"))
+                self._cell_rowspan = _parse_span(attr_map.get("rowspan"), allow_zero=True)
             elif tag == "br" and self._in_cell:
                 self._cell_chunks.append(" ")
             elif tag in ("p", "div", "li") and self._in_cell and self._cell_chunks:
@@ -71,22 +80,25 @@ class _HTMLTableParser(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
         if tag == "table":
-            if self._table_depth == 1 and self._current_table:
-                grid = _expand_spans(self._current_table)
+            if self._table_depth == 1:
+                self._finish_row_group()
+                grid = [row for row in _normalize_rect(self._current_table) if any(row)]
                 if grid:
                     self.tables.append(grid)
                 self._current_table = []
             self._table_depth = max(0, self._table_depth - 1)
         elif self._table_depth == 1:
-            if tag in ("td", "th") and self._in_cell:
+            if tag in ("thead", "tbody", "tfoot"):
+                self._finish_row_group()
+            elif tag in ("td", "th") and self._in_cell:
                 raw = "".join(self._cell_chunks)
                 cell_text = _clean_cell(raw)
                 self._current_row.append((cell_text, self._cell_colspan, self._cell_rowspan))
                 self._in_cell = False
                 self._cell_chunks = []
             elif tag == "tr" and self._in_row:
-                if self._current_row:
-                    self._current_table.append(self._current_row)
+                # Even a row fully covered by earlier cells consumes a span slot.
+                self._row_group.append(self._current_row)
                 self._in_row = False
                 self._current_row = []
 
@@ -95,11 +107,13 @@ class _HTMLTableParser(HTMLParser):
             self._cell_chunks.append(data)
 
 
-def _parse_span(value: str | None) -> int:
+def _parse_span(value: str | None, *, allow_zero: bool = False) -> int:
     if not value:
         return 1
     try:
         parsed = int(value.strip())
+        if allow_zero and parsed == 0:
+            return 0
         return max(1, min(parsed, 50))
     except ValueError:
         return 1
@@ -111,19 +125,18 @@ def _clean_cell(text: str) -> str:
 
 
 def _expand_spans(raw_rows: list[list[tuple[str, int, int]]]) -> list[list[str]]:
-    """Expand HTML colspan and rowspan into a rectangular 2D string grid."""
-    grid: list[list[str | None]] = []
+    """Expand one row group before aligning widths across the whole table."""
+    grid: list[list[str | None]] = [[] for _ in raw_rows]
     for r_idx, row in enumerate(raw_rows):
-        while len(grid) <= r_idx:
-            grid.append([])
         c_idx = 0
+        remaining = len(raw_rows) - r_idx
         for text, colspan, rowspan in row:
             while c_idx < len(grid[r_idx]) and grid[r_idx][c_idx] is not None:
                 c_idx += 1
-            for dr in range(rowspan):
+            # Zero means all remaining rows in this group.
+            height = min(rowspan, remaining) if rowspan else remaining
+            for dr in range(height):
                 target_r = r_idx + dr
-                while len(grid) <= target_r:
-                    grid.append([])
                 for dc in range(colspan):
                     target_c = c_idx + dc
                     while len(grid[target_r]) <= target_c:
@@ -131,15 +144,7 @@ def _expand_spans(raw_rows: list[list[tuple[str, int, int]]]) -> list[list[str]]
                     grid[target_r][target_c] = text if (dr == 0 and dc == 0) else ""
             c_idx += colspan
 
-    max_cols = max((len(r) for r in grid), default=0)
-    normalized: list[list[str]] = []
-    for row in grid:
-        filled = [cell if cell is not None else "" for cell in row]
-        if len(filled) < max_cols:
-            filled.extend([""] * (max_cols - len(filled)))
-        if any(cell != "" for cell in filled):
-            normalized.append(filled)
-    return normalized
+    return [[cell or "" for cell in row] for row in grid]
 
 
 def _normalize_rect(rows: list[list[str]]) -> list[list[str]]:
@@ -172,7 +177,7 @@ def extract_html_table(html: str, plain_text: str = "") -> DetectedTable | None:
         if plain_len > 0 and (table_len / plain_len) < 0.55:
             return None
 
-    return DetectedTable(rows=_normalize_rect(best), source="html")
+    return DetectedTable(rows=best, source="html")
 
 
 _MD_SEPARATOR_RE = re.compile(r"^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?\s*$")
